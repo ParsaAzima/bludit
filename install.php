@@ -199,7 +199,7 @@ function getLanguageList()
 // Check if Bludit is installed
 function alreadyInstalled()
 {
-	return file_exists(PATH_DATABASES . 'site.php');
+	return Database::installed();
 }
 
 // Check write permissions and .htaccess file
@@ -276,38 +276,8 @@ function install($adminPassword, $timezone)
 	// Create directories
 	// ============================================================================
 
-	// Directories for initial pages
+	// Pages to install
 	$pagesToInstall = array('example-page-1-slug', 'example-page-2-slug', 'example-page-3-slug', 'example-page-4-slug');
-	foreach ($pagesToInstall as $page) {
-		if (!mkdir(PATH_PAGES . $L->get($page), DIR_PERMISSIONS, true)) {
-			$errorText = 'Error when trying to created the directory=>' . PATH_PAGES . $L->get($page);
-			error_log('[ERROR] ' . $errorText, 0);
-		}
-	}
-
-	// Directories for initial plugins
-	$pluginsToInstall = array(
-		'tinymce',
-		'about',
-		'visits-stats',
-		'categories',
-		'tags',
-		'robots',
-		'canonical',
-		'opengraph',
-		'json-ld',
-		'twitter-cards',
-		'sitemap',
-		'rss',
-		'search',
-		'version'
-	);
-	foreach ($pluginsToInstall as $plugin) {
-		if (!mkdir(PATH_PLUGINS_DATABASES . $plugin, DIR_PERMISSIONS, true)) {
-			$errorText = 'Error when trying to created the directory=>' . PATH_PLUGINS_DATABASES . $plugin;
-			error_log('[ERROR] ' . $errorText, 0);
-		}
-	}
 
 	// Directories for upload files
 	if (!mkdir(PATH_UPLOADS_PROFILES, DIR_PERMISSIONS, true)) {
@@ -339,7 +309,8 @@ function install($adminPassword, $timezone)
 	// Create files
 	// ============================================================================
 
-	$dataHead = "<?php defined('BLUDIT') or die('Bludit CMS.'); ?>" . PHP_EOL;
+	// Database connection, this creates the schema
+	$db = Database::get();
 
 	// Default categories and tags of the example content. The category names
 	// are translated but the keys are kept in English so the URLs are the same
@@ -411,12 +382,12 @@ function install($adminPassword, $timezone)
 			'md5file' => '',
 			'category' => $pageCategories[$slug],
 			'uuid' => md5(uniqid()),
-			'parent' => '',
 			'template' => '',
 			'noindex' => false,
 			'nofollow' => false,
 			'noarchive' => false,
-			'custom' => array()
+			'custom' => array(),
+			'content' => Text::replace('./admin', HTML_PATH_ROOT . 'admin', $L->get($content))
 		);
 
 		// Add the page to the index of its category and tags
@@ -424,12 +395,37 @@ function install($adminPassword, $timezone)
 		foreach ($tags as $tagKey => $tagName) {
 			$tagsData[$tagKey]['list'][] = $pageKey;
 		}
-
-		file_put_contents(PATH_PAGES . $pageKey . DS . FILENAME, Text::replace('./admin', HTML_PATH_ROOT . 'admin', $L->get($content)), LOCK_EX);
 	}
-	file_put_contents(PATH_DATABASES . 'pages.php', $dataHead . json_encode($data, JSON_PRETTY_PRINT), LOCK_EX);
 
-	// File site.php
+	// Pages table
+	$ord = 0;
+	foreach ($data as $pageKey => $page) {
+		Database::upsert('pages', array(
+			'page_key' => $pageKey,
+			'title' => $page['title'],
+			'description' => $page['description'],
+			'username' => $page['username'],
+			'tags' => json_encode($page['tags']),
+			'type' => $page['type'],
+			'date' => $page['date'],
+			'dateModified' => $page['dateModified'],
+			'position' => $page['position'],
+			'coverImage' => $page['coverImage'],
+			'category' => $page['category'],
+			'md5file' => md5($page['content']),
+			'uuid' => $page['uuid'],
+			'allowComments' => $page['allowComments'] ? 1 : 0,
+			'template' => $page['template'],
+			'noindex' => $page['noindex'] ? 1 : 0,
+			'nofollow' => $page['nofollow'] ? 1 : 0,
+			'noarchive' => $page['noarchive'] ? 1 : 0,
+			'custom' => json_encode($page['custom']),
+			'content' => $page['content'],
+			'ord' => $ord++
+		));
+	}
+
+	// Site settings
 
 	// If Bludit is not installed inside a folder, the URL doesn't need finish with /
 	// Example (root): https://domain.com
@@ -498,9 +494,11 @@ function install($adminPassword, $timezone)
 		'markdownParser' => true,
 		'customFields' => '{}'
 	);
-	file_put_contents(PATH_DATABASES . 'site.php', $dataHead . json_encode($data, JSON_PRETTY_PRINT), LOCK_EX);
+	foreach ($data as $name => $value) {
+		Database::upsert('site', array('name' => $name, 'value' => json_encode($value)));
+	}
 
-	// File users.php
+	// Users table
 	$salt = uniqid();
 	$passwordHash = sha1($adminPassword . $salt);
 	$tokenAuth = md5(uniqid() . time() . DOMAIN);
@@ -534,139 +532,104 @@ function install($adminPassword, $timezone)
 			'bluesky' => ''
 		)
 	);
-	file_put_contents(PATH_DATABASES . 'users.php', $dataHead . json_encode($data, JSON_PRETTY_PRINT), LOCK_EX);
+	Database::upsert('users', array_merge(array('username' => 'admin', 'ord' => 0), $data['admin']));
 
-	// File syslog.php
-	$data = array(
-		array(
-			'date' => $currentDate,
-			'dictionaryKey' => 'welcome-to-bludit',
-			'notes' => '',
-			'idExecution' => uniqid(),
-			'method' => 'POST',
-			'username' => 'admin'
-		)
-	);
-	file_put_contents(PATH_DATABASES . 'syslog.php', $dataHead . json_encode($data, JSON_PRETTY_PRINT), LOCK_EX);
+	// Syslog table
+	Database::upsert('syslog', array(
+		'ord' => 0,
+		'date' => $currentDate,
+		'dictionaryKey' => 'welcome-to-bludit',
+		'notes' => '',
+		'idExecution' => uniqid(),
+		'method' => 'POST',
+		'username' => 'admin'
+	));
 
-	// File security.php
-	$data = array(
+	// Security table
+	$security = array(
 		'minutesBlocked' => 5,
 		'numberFailuresAllowed' => 10,
 		'blackList' => array()
 	);
-	file_put_contents(PATH_DATABASES . 'security.php', $dataHead . json_encode($data, JSON_PRETTY_PRINT), LOCK_EX);
+	foreach ($security as $name => $value) {
+		Database::upsert('security', array('name' => $name, 'value' => json_encode($value)));
+	}
 
-	// File categories.php
+	// Categories table
 	ksort($categoriesData);
-	file_put_contents(PATH_DATABASES . 'categories.php', $dataHead . json_encode($categoriesData, JSON_PRETTY_PRINT), LOCK_EX);
+	$ord = 0;
+	foreach ($categoriesData as $key => $category) {
+		Database::upsert('categories', array(
+			'category_key' => $key,
+			'name' => $category['name'],
+			'template' => $category['template'],
+			'description' => $category['description'],
+			'list' => json_encode($category['list']),
+			'ord' => $ord++
+		));
+	}
 
-	// File tags.php
+	// Tags table
 	ksort($tagsData);
-	file_put_contents(PATH_DATABASES . 'tags.php', $dataHead . json_encode($tagsData, JSON_PRETTY_PRINT), LOCK_EX);
+	$ord = 0;
+	foreach ($tagsData as $key => $tag) {
+		Database::upsert('tags', array(
+			'tag_key' => $key,
+			'name' => $tag['name'],
+			'list' => json_encode($tag['list']),
+			'ord' => $ord++
+		));
+	}
 
-	// File plugins/about/db.php
-	file_put_contents(
-		PATH_PLUGINS_DATABASES . 'about' . DS . 'db.php',
-		$dataHead . json_encode(
-			array(
-				'position' => 1,
-				'label' => $L->get('About'),
-				'text' => $L->get('this-is-a-brief-description-of-yourself-our-your-site')
-			),
-			JSON_PRETTY_PRINT
-		),
-		LOCK_EX
-	);
+	// Plugins table
+	$savePlugin = function ($plugin, $pluginData) use ($db) {
+		Database::upsert('plugins', array('plugin' => $plugin, 'data' => json_encode($pluginData)));
+	};
 
-	// File plugins/visits-stats/db.php
-	file_put_contents(
-		PATH_PLUGINS_DATABASES . 'visits-stats' . DS . 'db.php',
-		$dataHead . json_encode(
-			array(
-				'numberOfDays' => 7,
-				'label' => $L->get('Visits'),
-				'excludeAdmins' => false,
-				'position' => 1
-			),
-			JSON_PRETTY_PRINT
-		),
-		LOCK_EX
-	);
+	$savePlugin('about', array(
+		'position' => 1,
+		'label' => $L->get('About'),
+		'text' => $L->get('this-is-a-brief-description-of-yourself-our-your-site')
+	));
+
+	$savePlugin('visits-stats', array(
+		'numberOfDays' => 7,
+		'label' => $L->get('Visits'),
+		'excludeAdmins' => false,
+		'position' => 1
+	));
 	mkdir(PATH_WORKSPACES . 'visits-stats', DIR_PERMISSIONS, true);
 
-	// File plugins/categories/db.php
-	file_put_contents(
-		PATH_PLUGINS_DATABASES . 'categories' . DS . 'db.php',
-		$dataHead . json_encode(
-			array(
-				'position' => 2,
-				'label' => $L->get('categories'),
-				'hideCero' => true
-			),
-			JSON_PRETTY_PRINT
-		),
-		LOCK_EX
-	);
+	$savePlugin('categories', array(
+		'position' => 2,
+		'label' => $L->get('categories'),
+		'hideCero' => true
+	));
 
-	// File plugins/tags/db.php
-	file_put_contents(
-		PATH_PLUGINS_DATABASES . 'tags' . DS . 'db.php',
-		$dataHead . json_encode(
-			array(
-				'position' => 3,
-				'label' => $L->get('tags'),
-				'tagCloud' => true
-			),
-			JSON_PRETTY_PRINT
-		),
-		LOCK_EX
-	);
+	$savePlugin('tags', array(
+		'position' => 3,
+		'label' => $L->get('tags'),
+		'tagCloud' => true
+	));
 
-	// File plugins/tinymce/db.php
-	file_put_contents(
-		PATH_PLUGINS_DATABASES . 'tinymce' . DS . 'db.php',
-		$dataHead . json_encode(
-			array(
-				'position' => 1,
-				'toolbar1' => 'blocks bold italic forecolor backcolor removeformat | bullist numlist table | blockquote alignleft aligncenter alignright | link pagebreak image media codesample code | fullscreen wordcount',
-				'toolbar2' => '',
-				'contextmenu' => 'link image table',
-				'plugins' => 'code autolink image link pagebreak advlist lists table fullscreen media searchreplace wordcount emoticons charmap codesample',
-				'codesampleLanguages' => 'HTML/XML markup|JavaScript javascript|CSS css|PHP php|Ruby ruby|Python python|Java java|C c|C# csharp|C++ cpp'
-			),
-			JSON_PRETTY_PRINT
-		),
-		LOCK_EX
-	);
+	$savePlugin('tinymce', array(
+		'position' => 1,
+		'toolbar1' => 'blocks bold italic forecolor backcolor removeformat | bullist numlist table | blockquote alignleft aligncenter alignright | link pagebreak image media codesample code | fullscreen wordcount',
+		'toolbar2' => '',
+		'contextmenu' => 'link image table',
+		'plugins' => 'code autolink image link pagebreak advlist lists table fullscreen media searchreplace wordcount emoticons charmap codesample',
+		'codesampleLanguages' => 'HTML/XML markup|JavaScript javascript|CSS css|PHP php|Ruby ruby|Python python|Java java|C c|C# csharp|C++ cpp'
+	));
 
-	// File plugins/canonical/db.php
-	file_put_contents(
-		PATH_PLUGINS_DATABASES . 'canonical' . DS . 'db.php',
-		$dataHead . json_encode(
-			array(
-				'position' => 1
-			),
-			JSON_PRETTY_PRINT
-		),
-		LOCK_EX
-	);
+	$savePlugin('canonical', array('position' => 1));
 
-	// File plugins/robots/db.php
-	file_put_contents(
-		PATH_PLUGINS_DATABASES . 'robots' . DS . 'db.php',
-		$dataHead . json_encode(
-			array(
-				'position' => 1,
-				'robotstxt' => 'User-agent: *' . PHP_EOL . 'Allow: /',
-				'blockAITraining' => false,
-				'blockAISearch' => false,
-				'llmstxt' => false
-			),
-			JSON_PRETTY_PRINT
-		),
-		LOCK_EX
-	);
+	$savePlugin('robots', array(
+		'position' => 1,
+		'robotstxt' => 'User-agent: *' . PHP_EOL . 'Allow: /',
+		'blockAITraining' => false,
+		'blockAISearch' => false,
+		'llmstxt' => false
+	));
 
 	// Plugins that work with their default values, the databases are created
 	// with the defaults of the plugin so a fresh install doesn't depend on the
@@ -698,27 +661,14 @@ function install($adminPassword, $timezone)
 		)
 	);
 	foreach ($pluginsWithDefaults as $plugin => $defaults) {
-		$data = array_merge(array('position' => 1), $defaults);
-		file_put_contents(
-			PATH_PLUGINS_DATABASES . $plugin . DS . 'db.php',
-			$dataHead . json_encode($data, JSON_PRETTY_PRINT),
-			LOCK_EX
-		);
+		$savePlugin($plugin, array_merge(array('position' => 1), $defaults));
 		mkdir(PATH_WORKSPACES . $plugin, DIR_PERMISSIONS, true);
 	}
 
-	// File plugins/version/db.php
-	file_put_contents(
-		PATH_PLUGINS_DATABASES . 'version' . DS . 'db.php',
-		$dataHead . json_encode(
-			array(
-				'showCurrentVersion' => true,
-				'newVersionAlert' => true
-			),
-			JSON_PRETTY_PRINT
-		),
-		LOCK_EX
-	);
+	$savePlugin('version', array(
+		'showCurrentVersion' => true,
+		'newVersionAlert' => true
+	));
 
 	return true;
 }

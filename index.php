@@ -8,7 +8,7 @@
 */
 
 // Check if Bludit is installed
-if (!file_exists('bl-content/databases/site.php')) {
+if (!file_exists('bl-content/databases/bludit.sqlite') && !file_exists('bl-content/databases/database.php')) {
 	$base = dirname($_SERVER['SCRIPT_NAME']);
 	$base = rtrim($base, '/');
 	$base = rtrim($base, '\\'); // Workaround for Windows Servers
