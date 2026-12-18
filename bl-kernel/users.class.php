@@ -1,6 +1,9 @@
 <?php defined('BLUDIT') or die('Bludit CMS.');
 
-class Users extends dbJSON {
+class Users extends dbMedoo {
+
+	protected $primaryKey = 'username';
+	protected $legacyFile = DB_USERS;
 
 	protected $dbFields = array(
 		'firstName'=>'',
@@ -38,7 +41,7 @@ class Users extends dbJSON {
 
 	function __construct()
 	{
-		parent::__construct(DB_USERS);
+		parent::__construct('users');
 	}
 
 	public function getDefaultFields()
