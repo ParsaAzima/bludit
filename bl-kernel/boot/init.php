@@ -295,6 +295,9 @@ $WHERE_AM_I = $url->whereAmI();
 // --- Objects shortcuts ---
 $L = $language;
 
+// --- Service container ---
+include(PATH_KERNEL . 'boot' . DS . 'services.php');
+
 // DEBUG: Print constants
 // $arr = array_filter(get_defined_constants(), 'is_string');
 // echo json_encode($arr);
