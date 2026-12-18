@@ -50,6 +50,12 @@ $container->singleton('customfields', function () {
 $container->singleton('Bludit\\Content\\CustomFields', function () {
 	return new \Bludit\Content\CustomFields();
 });
+$container->singleton('posttypes', function () {
+	return new \Bludit\Content\PostTypes();
+});
+$container->singleton('Bludit\\Content\\PostTypes', function () {
+	return new \Bludit\Content\PostTypes();
+});
 
 $repositories = array(
 	'repository.pages' => 'Bludit\\Repository\\PagesRepository',

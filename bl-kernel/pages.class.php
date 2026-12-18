@@ -28,7 +28,8 @@ class Pages extends dbMedoo
 		'noindex' => false,
 		'nofollow' => false,
 		'noarchive' => false,
-		'custom' => array()
+		'custom' => array(),
+		'post_type' => 'post'
 	);
 
 	function __construct()

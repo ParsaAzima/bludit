@@ -422,6 +422,7 @@ function install($adminPassword, $timezone)
 			'noarchive' => $page['noarchive'] ? 1 : 0,
 			'custom' => json_encode($page['custom']),
 			'content' => $page['content'],
+			'post_type' => 'post',
 			'ord' => $ord++
 		));
 	}

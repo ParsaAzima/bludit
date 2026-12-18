@@ -284,6 +284,52 @@ class Application
 			return 0;
 		});
 
+		$this->command('posttypes:list', 'List custom post types', function () {
+			$rows = array();
+			foreach (app('posttypes')->all() as $key => $type) {
+				$rows[] = array($key, $type['name'], $type['template'], app('posttypes')->count($key));
+			}
+			$this->table(array('KEY', 'NAME', 'TEMPLATE', 'PAGES'), $rows);
+			return 0;
+		});
+
+		$this->command('posttypes:create', 'Create a post type, usage: posttypes:create <key> <name> [template]', function ($args) {
+			if (empty($args[0]) || empty($args[1])) {
+				$this->out('Usage: posttypes:create <key> <name> [template]');
+				return 1;
+			}
+			$key = app('posttypes')->create($args[0], array('name' => $args[1], 'template' => isset($args[2]) ? $args[2] : ''));
+			if ($key === false) {
+				$this->out('Post type already exists or invalid key.');
+				return 1;
+			}
+			$this->out('Post type created: ' . $key);
+			return 0;
+		});
+
+		$this->command('posttypes:delete', 'Delete a post type, usage: posttypes:delete <key>', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: posttypes:delete <key>');
+				return 1;
+			}
+			$ok = app('posttypes')->delete($args[0]);
+			$this->out($ok ? 'Post type deleted.' : 'Post type not found.');
+			return $ok ? 0 : 1;
+		});
+
+		$this->command('posttypes:pages', 'List pages of a post type, usage: posttypes:pages <key>', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: posttypes:pages <key>');
+				return 1;
+			}
+			$rows = array();
+			foreach (app('posttypes')->pages($args[0]) as $pageKey => $page) {
+				$rows[] = array($pageKey, isset($page['title']) ? $page['title'] : '', isset($page['type']) ? $page['type'] : '');
+			}
+			$this->table(array('PAGE KEY', 'TITLE', 'STATUS'), $rows);
+			return 0;
+		});
+
 		$this->command('compat:check', 'Check plugin and theme API compatibility', function () {
 			$errors = \Bludit\Compat\LegacyBridge::check();
 			if (empty($errors)) {

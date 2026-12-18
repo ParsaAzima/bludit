@@ -27,6 +27,28 @@ class PagesRepository extends AbstractRepository
 		return $this->findByType('published');
 	}
 
+	// Returns the pages of a custom post type, keyed by page key
+	public function findByPostType($postType, $onlyPublished = false)
+	{
+		$result = array();
+		foreach ($this->all() as $key => $page) {
+			$type = isset($page['post_type']) && $page['post_type'] !== '' ? $page['post_type'] : 'post';
+			if ($type !== $postType) {
+				continue;
+			}
+			if ($onlyPublished && (!isset($page['type']) || $page['type'] !== 'published')) {
+				continue;
+			}
+			$result[$key] = $page;
+		}
+		return $result;
+	}
+
+	public function setPostType($key, $postType)
+	{
+		return $this->update($key, array('post_type' => $postType));
+	}
+
 	public function staticPages()
 	{
 		return $this->findByType('static');

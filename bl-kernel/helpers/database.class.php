@@ -205,7 +205,7 @@ class Database
 				coverImage TEXT, category TEXT, md5file TEXT, uuid TEXT,
 				allowComments INTEGER, template TEXT, noindex INTEGER,
 				nofollow INTEGER, noarchive INTEGER, custom LONGTEXT,
-				content LONGTEXT, ord INTEGER
+				content LONGTEXT, post_type VARCHAR(64) DEFAULT \'post\', ord INTEGER
 			)',
 			'CREATE TABLE IF NOT EXISTS categories (
 				category_key VARCHAR(255) PRIMARY KEY,
