@@ -942,6 +942,16 @@ function canManagePageImages($uuid)
   return $pages->db[$pageKey]['username'] === $login->username();
 }
 
+// Returns TRUE if the logged user has the given RBAC permission
+function currentUserCan($permission)
+{
+  global $container;
+  if (!isset($container)) {
+    return false;
+  }
+  return $container->get('rbac')->canCurrent($permission);
+}
+
 function checkRole($allowRoles, $redirect = true)
 {
   global $login;

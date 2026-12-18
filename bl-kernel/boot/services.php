@@ -26,6 +26,12 @@ $container->singleton('cache', function () {
 $container->singleton('Bludit\\Core\\Cache', function () {
 	return new \Bludit\Core\Cache();
 });
+$container->singleton('rbac', function () {
+	return new \Bludit\Core\RBAC();
+});
+$container->singleton('Bludit\\Core\\RBAC', function () {
+	return new \Bludit\Core\RBAC();
+});
 
 $repositories = array(
 	'repository.pages' => 'Bludit\\Repository\\PagesRepository',
