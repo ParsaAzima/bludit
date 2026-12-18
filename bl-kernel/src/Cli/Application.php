@@ -330,6 +330,45 @@ class Application
 			return 0;
 		});
 
+		$this->command('media:list', 'List media files, usage: media:list [page] [perPage] [search]', function ($args) {
+			$page = isset($args[0]) ? (int) $args[0] : 1;
+			$perPage = isset($args[1]) ? (int) $args[1] : 20;
+			$search = isset($args[2]) ? $args[2] : '';
+			$result = app('media')->listFiles($page, $perPage, $search);
+			$rows = array();
+			foreach ($result['files'] as $file) {
+				$rows[] = array($file['key'], $file['width'] . 'x' . $file['height'], $file['bytes'], $file['mime']);
+			}
+			$this->table(array('KEY', 'SIZE', 'BYTES', 'MIME'), $rows);
+			$this->out('Total: ' . $result['total'] . ' file(s), page ' . $result['page'] . '/' . max(1, $result['numberOfPages']));
+			return 0;
+		});
+
+		$this->command('media:stats', 'Show media library statistics', function () {
+			$stats = app('media')->stats();
+			$this->out('Files: ' . $stats['files'] . ', bytes: ' . $stats['bytes']);
+			foreach ($stats['byExtension'] as $ext => $info) {
+				$this->out($ext . ': ' . $info['count'] . ' file(s), ' . $info['bytes'] . ' bytes');
+			}
+			return 0;
+		});
+
+		$this->command('media:sync', 'Scan uploads and update media metadata', function () {
+			$result = app('media')->sync();
+			$this->out('Added: ' . $result['added'] . ', updated: ' . $result['updated'] . ', removed: ' . $result['removed']);
+			return 0;
+		});
+
+		$this->command('media:delete', 'Delete a media file, usage: media:delete <key>', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: media:delete <key>');
+				return 1;
+			}
+			$ok = app('media')->deleteFile($args[0]);
+			$this->out($ok ? 'File deleted.' : 'File not found.');
+			return $ok ? 0 : 1;
+		});
+
 		$this->command('compat:check', 'Check plugin and theme API compatibility', function () {
 			$errors = \Bludit\Compat\LegacyBridge::check();
 			if (empty($errors)) {

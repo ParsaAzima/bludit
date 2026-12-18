@@ -56,6 +56,12 @@ $container->singleton('posttypes', function () {
 $container->singleton('Bludit\\Content\\PostTypes', function () {
 	return new \Bludit\Content\PostTypes();
 });
+$container->singleton('media', function () {
+	return new \Bludit\Media\MediaLibrary();
+});
+$container->singleton('Bludit\\Media\\MediaLibrary', function () {
+	return new \Bludit\Media\MediaLibrary();
+});
 
 $repositories = array(
 	'repository.pages' => 'Bludit\\Repository\\PagesRepository',
