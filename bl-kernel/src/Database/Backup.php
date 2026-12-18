@@ -32,7 +32,11 @@ class Backup
 	// Returns the tables that exist in the current database
 	public function tables()
 	{
-		$tables = array('site', 'security', 'media', 'plugins', 'users', 'pages', 'categories', 'tags', 'syslog', 'jobs', 'cache');
+		$tables = array(
+			'site', 'security', 'media', 'plugins', 'users', 'pages', 'categories',
+			'tags', 'syslog', 'jobs', 'cache', 'revisions', 'post_types',
+			'languages', 'translations', 'page_translations'
+		);
 		$existing = array();
 		foreach ($tables as $table) {
 			if (Database::tableExists($table)) {
@@ -124,7 +128,11 @@ class Backup
 			throw new Exception('Backup checksum mismatch: ' . $path);
 		}
 
-		$allowed = array('site', 'security', 'media', 'plugins', 'users', 'pages', 'categories', 'tags', 'syslog', 'jobs', 'cache');
+		$allowed = array(
+			'site', 'security', 'media', 'plugins', 'users', 'pages', 'categories',
+			'tags', 'syslog', 'jobs', 'cache', 'revisions', 'post_types',
+			'languages', 'translations', 'page_translations'
+		);
 		foreach (array_keys($dump['tables']) as $table) {
 			if (!in_array($table, $allowed, true)) {
 				throw new Exception('Unknown table in backup: ' . $table);

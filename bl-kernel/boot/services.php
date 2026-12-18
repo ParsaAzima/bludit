@@ -68,6 +68,12 @@ $container->singleton('seo', function () {
 $container->singleton('Bludit\\Seo\\SeoEngine', function () {
 	return new \Bludit\Seo\SeoEngine();
 });
+$container->singleton('languages', function () {
+	return new \Bludit\I18n\LanguageManager();
+});
+$container->singleton('Bludit\\I18n\\LanguageManager', function () {
+	return new \Bludit\I18n\LanguageManager();
+});
 
 $repositories = array(
 	'repository.pages' => 'Bludit\\Repository\\PagesRepository',

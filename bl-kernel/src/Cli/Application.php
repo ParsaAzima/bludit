@@ -411,6 +411,95 @@ class Application
 			return 0;
 		});
 
+		$this->command('lang:list', 'List languages and translation counts', function () {
+			$rows = array();
+			foreach (app('languages')->languages() as $code => $language) {
+				$rows[] = array(
+					$code, $language['name'], $language['direction'],
+					$language['active'] ? 'yes' : 'no',
+					$language['is_default'] ? 'yes' : 'no',
+					app('languages')->translationCount($code)
+				);
+			}
+			$this->table(array('CODE', 'NAME', 'DIR', 'ACTIVE', 'DEFAULT', 'STRINGS'), $rows);
+			return 0;
+		});
+
+		$this->command('lang:import', 'Import a language JSON file, usage: lang:import <code> [file]', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: lang:import <code> [file]');
+				return 1;
+			}
+			$count = app('languages')->importFile($args[0], isset($args[1]) ? $args[1] : null);
+			$this->out($count . ' string(s) imported for ' . $args[0]);
+			return 0;
+		});
+
+		$this->command('lang:import-all', 'Import every language file from bl-languages', function () {
+			foreach (app('languages')->importAll() as $code => $count) {
+				$this->out($code . ': ' . $count . ' string(s)');
+			}
+			return 0;
+		});
+
+		$this->command('lang:translate', 'Set a translation, usage: lang:translate <code> <key> <value>', function ($args) {
+			if (count($args) < 3) {
+				$this->out('Usage: lang:translate <code> <key> <value>');
+				return 1;
+			}
+			$ok = app('languages')->setTranslation($args[0], $args[1], implode(' ', array_slice($args, 2)));
+			$this->out($ok ? 'Translation saved.' : 'Language not found.');
+			return $ok ? 0 : 1;
+		});
+
+		$this->command('lang:get', 'Get a translation, usage: lang:get <code> <key>', function ($args) {
+			if (count($args) < 2) {
+				$this->out('Usage: lang:get <code> <key>');
+				return 1;
+			}
+			$value = app('languages')->get($args[0], $args[1], null);
+			$this->out($value === null ? '(missing)' : $value);
+			return 0;
+		});
+
+		$this->command('lang:set-default', 'Set the default language, usage: lang:set-default <code>', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: lang:set-default <code>');
+				return 1;
+			}
+			$ok = app('languages')->setDefault($args[0]);
+			$this->out($ok ? 'Default language set.' : 'Language not found.');
+			return $ok ? 0 : 1;
+		});
+
+		$this->command('lang:page:set', 'Set a page translation, usage: lang:page:set <pageKey> <code> <title> <content...>', function ($args) {
+			if (count($args) < 4) {
+				$this->out('Usage: lang:page:set <pageKey> <code> <title> <content...>');
+				return 1;
+			}
+			$ok = app('languages')->setPageTranslation($args[0], $args[1], array(
+				'title' => $args[2],
+				'content' => implode(' ', array_slice($args, 3))
+			));
+			$this->out($ok ? 'Page translation saved.' : 'Language not found.');
+			return $ok ? 0 : 1;
+		});
+
+		$this->command('lang:page:get', 'Show a page translation, usage: lang:page:get <pageKey> <code>', function ($args) {
+			if (count($args) < 2) {
+				$this->out('Usage: lang:page:get <pageKey> <code>');
+				return 1;
+			}
+			$translation = app('languages')->pageTranslation($args[0], $args[1]);
+			if ($translation === null) {
+				$this->out('Translation not found.');
+				return 1;
+			}
+			$this->out('Title: ' . $translation['title']);
+			$this->out('Content: ' . $translation['content']);
+			return 0;
+		});
+
 		$this->command('compat:check', 'Check plugin and theme API compatibility', function () {
 			$errors = \Bludit\Compat\LegacyBridge::check();
 			if (empty($errors)) {
