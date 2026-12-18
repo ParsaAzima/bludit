@@ -6,9 +6,6 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 	<meta name="robots" content="noindex,nofollow">
 	<link rel="shortcut icon" type="image/x-icon" href="<?php echo HTML_PATH_CORE_IMG . 'favicon.png?version=' . BLUDIT_VERSION ?>">
-	<link rel="preconnect" href="https://fonts.googleapis.com">
-	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 	<?php echo Theme::cssLineAwesome(); ?>
 	<link rel="stylesheet" href="<?php echo HTML_PATH_ADMIN_THEME ?>assets/app.css?version=<?php echo BLUDIT_VERSION ?>">
 	<?php echo Theme::jquery(); ?>
