@@ -15,7 +15,7 @@ class dbMedoo
 {
 	public $db = array();
 	public $dbBackup = array();
-	public $dbFields = array();
+	protected $dbFields = array();
 
 	protected $table = '';
 	protected $singleKey = null;
@@ -220,37 +220,37 @@ class dbMedoo
 
 	public function save()
 	{
-		try {
+				try {
 			$db = Database::get();
 			$pdo = $db->pdo;
 			$pdo->beginTransaction();
-			$keys = array();
+
+			// Replace the whole table inside the transaction, the same as the old
+			// database file rewrite, the in-memory array is the source of truth
+			$pdo->exec('DELETE FROM ' . $this->table);
 
 			if ($this->mode === 'kv') {
 				if ($this->singleKey !== null) {
-					$db->replace($this->table, array(
+					$db->insert($this->table, array(
 						$this->primaryKey => (string) $this->singleKey,
 						$this->valueColumn => json_encode($this->db)
 					));
 				} else {
 					foreach ($this->db as $key => $value) {
-						$db->replace($this->table, array(
+						$db->insert($this->table, array(
 							$this->primaryKey => (string) $key,
 							$this->valueColumn => json_encode($value)
 						));
-						$keys[] = (string) $key;
 					}
-					$this->deleteMissingRows($db, $keys);
 				}
 			} elseif ($this->mode === 'list') {
-				$db->delete($this->table, array($this->ordColumn . '[>=]' => 0));
 				$ord = 0;
 				foreach ($this->db as $row) {
 					$data = array($this->ordColumn => $ord++);
 					foreach ($row as $field => $value) {
 						$data[$field] = $this->encodeValue($value);
 					}
-					$db->replace($this->table, $data);
+					$db->insert($this->table, $data);
 				}
 			} else {
 				$ord = 0;
@@ -266,10 +266,8 @@ class dbMedoo
 							$data[$field] = $this->encodeValue($value);
 						}
 					}
-					$db->replace($this->table, $data);
-					$keys[] = (string) $key;
+					$db->insert($this->table, $data);
 				}
-				$this->deleteMissingRows($db, $keys);
 			}
 
 			$pdo->commit();
@@ -299,12 +297,4 @@ class dbMedoo
 		}
 	}
 
-	private function deleteMissingRows($db, $keys)
-	{
-		if (empty($keys)) {
-			$db->pdo->exec('DELETE FROM ' . $this->table);
-			return;
-		}
-		$db->delete($this->table, array($this->primaryKey . '[!]' => $keys));
-	}
 }

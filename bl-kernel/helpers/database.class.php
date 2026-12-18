@@ -30,7 +30,7 @@ class Database
 
 		$config = array(
 			'type' => 'sqlite',
-			'database_file' => PATH_DATABASES . 'bludit.sqlite'
+			'database' => PATH_DATABASES . 'bludit.sqlite'
 		);
 
 		$configFile = PATH_DATABASES . 'database.php';
@@ -38,9 +38,7 @@ class Database
 			$custom = include($configFile);
 			if (is_array($custom)) {
 				$config = array_merge($config, $custom);
-				if (isset($custom['type']) && $custom['type'] !== 'sqlite') {
-					unset($config['database_file']);
-				}
+
 			}
 		}
 
@@ -60,7 +58,7 @@ class Database
 
 		$options = self::config();
 		if ($options['type'] === 'sqlite') {
-			$dir = dirname($options['database_file']);
+			$dir = dirname($options['database']);
 			if (!is_dir($dir)) {
 				@mkdir($dir, DIR_PERMISSIONS, true);
 			}
@@ -73,12 +71,34 @@ class Database
 		return self::$medoo;
 	}
 
+	// Inserts a row, or updates it when the primary key already exists
+	public static function upsert($table, array $row)
+	{
+		$primaryKeys = array(
+			'site' => 'name', 'security' => 'name', 'media' => 'media_key',
+			'plugins' => 'plugin', 'users' => 'username', 'pages' => 'page_key',
+			'categories' => 'category_key', 'tags' => 'tag_key', 'syslog' => 'ord'
+		);
+		if (!isset($primaryKeys[$table]) || !isset($row[$primaryKeys[$table]])) {
+			return false;
+		}
+		$db = self::get();
+		$pkColumn = $primaryKeys[$table];
+		$where = array($pkColumn => $row[$pkColumn]);
+		if ($db->has($table, $where)) {
+			$db->update($table, $row, $where);
+		} else {
+			$db->insert($table, $row);
+		}
+		return true;
+	}
+
 	// Returns TRUE when the CMS database exists and is ready
 	public static function installed()
 	{
 		$config = self::config();
 		if ($config['type'] === 'sqlite') {
-			return file_exists($config['database_file']);
+			return file_exists($config['database']);
 		}
 
 		try {
