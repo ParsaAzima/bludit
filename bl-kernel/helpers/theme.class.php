@@ -250,6 +250,9 @@ class Theme
 	public static function plugins($type, $args = array())
 	{
 		global $plugins;
+		if (class_exists('\\Bludit\\Core\\EventDispatcher')) {
+			\Bludit\Core\EventDispatcher::instance()->emit('hook.' . $type, $args);
+		}
 		foreach ($plugins[$type] as $plugin) {
 			echo call_user_func_array(array($plugin, $type), $args);
 		}

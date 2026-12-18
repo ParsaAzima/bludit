@@ -453,6 +453,7 @@ function createPage($args)
   if ($key) {
     // Call the plugins after page created
     Theme::plugins('afterPageCreate', array($key));
+    \Bludit\Core\EventDispatcher::instance()->emit('page.created', array('key' => $key, 'args' => $args));
 
     reindexCategories();
     reindexTags();
@@ -521,6 +522,7 @@ function editPage($args)
   if ($key) {
     // Call the plugins after page modified, the key is different from the previous one when the slug or parent changed
     Theme::plugins('afterPageModify', array($key, $args['key']));
+    \Bludit\Core\EventDispatcher::instance()->emit('page.updated', array('key' => $key, 'oldKey' => $args['key'], 'args' => $args));
 
     reindexCategories();
     reindexTags();
@@ -572,6 +574,7 @@ function deletePage($key, $allowVeto = true)
   if ($pages->delete($key)) {
     // Call the plugins after page deleted
     Theme::plugins('afterPageDelete', array($key));
+    \Bludit\Core\EventDispatcher::instance()->emit('page.deleted', array('key' => $key));
 
     reindexCategories();
     reindexTags();
