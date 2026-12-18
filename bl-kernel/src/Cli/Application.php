@@ -235,6 +235,55 @@ class Application
 			return 0;
 		});
 
+		$this->command('fields:list', 'List custom field definitions', function () {
+			$rows = array();
+			foreach (app('customfields')->definitions() as $name => $definition) {
+				$rows[] = array($name, $definition['type'], $definition['label'], $definition['required'] ? 'yes' : 'no');
+			}
+			$this->table(array('NAME', 'TYPE', 'LABEL', 'REQUIRED'), $rows);
+			return 0;
+		});
+
+		$this->command('fields:define', 'Define a custom field, usage: fields:define <name> <type> [label]', function ($args) {
+			if (empty($args[0]) || empty($args[1])) {
+				$this->out('Usage: fields:define <name> <type> [label]');
+				return 1;
+			}
+			$name = app('customfields')->define($args[0], array('type' => $args[1], 'label' => isset($args[2]) ? $args[2] : $args[0]));
+			if ($name === false) {
+				$this->out('Invalid field name.');
+				return 1;
+			}
+			$this->out('Field defined: ' . $name);
+			return 0;
+		});
+
+		$this->command('fields:set', 'Set a custom field value, usage: fields:set <pageKey> <field> <value>', function ($args) {
+			if (count($args) < 3) {
+				$this->out('Usage: fields:set <pageKey> <field> <value>');
+				return 1;
+			}
+			$ok = app('customfields')->setPageValues($args[0], array($args[1] => $args[2]));
+			$this->out($ok ? 'Value saved.' : 'Page not found.');
+			return $ok ? 0 : 1;
+		});
+
+		$this->command('fields:page', 'Show custom field values of a page, usage: fields:page <pageKey>', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: fields:page <pageKey>');
+				return 1;
+			}
+			$values = app('customfields')->pageValues($args[0]);
+			if ($values === null) {
+				$this->out('Page not found.');
+				return 1;
+			}
+			foreach ($values as $name => $value) {
+				$this->out($name . ': ' . (is_scalar($value) ? (string) $value : json_encode($value)));
+			}
+			return 0;
+		});
+
 		$this->command('compat:check', 'Check plugin and theme API compatibility', function () {
 			$errors = \Bludit\Compat\LegacyBridge::check();
 			if (empty($errors)) {

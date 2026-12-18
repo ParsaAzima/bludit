@@ -44,6 +44,12 @@ $container->singleton('revisions', function () {
 $container->singleton('Bludit\\Content\\RevisionHistory', function () {
 	return new \Bludit\Content\RevisionHistory();
 });
+$container->singleton('customfields', function () {
+	return new \Bludit\Content\CustomFields();
+});
+$container->singleton('Bludit\\Content\\CustomFields', function () {
+	return new \Bludit\Content\CustomFields();
+});
 
 $repositories = array(
 	'repository.pages' => 'Bludit\\Repository\\PagesRepository',
