@@ -1,7 +1,12 @@
 <?php defined('BLUDIT') or die('Bludit Badass CMS.');
 
-class Security extends dbJSON
+class Security extends dbMedoo
 {
+	protected $mode = 'kv';
+	protected $primaryKey = 'name';
+	protected $valueColumn = 'value';
+	protected $legacyFile = DB_SECURITY;
+
 	protected $dbFields = array(
 		'minutesBlocked'=>5,
 		'numberFailuresAllowed'=>10,
@@ -10,7 +15,7 @@ class Security extends dbJSON
 
 	function __construct()
 	{
-		parent::__construct(DB_SECURITY);
+		parent::__construct('security');
 	}
 
 	// ====================================================

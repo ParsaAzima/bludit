@@ -1,7 +1,12 @@
 <?php defined('BLUDIT') or die('Bludit CMS.');
 
-class Site extends dbJSON
+class Site extends dbMedoo
 {
+	protected $mode = 'kv';
+	protected $primaryKey = 'name';
+	protected $valueColumn = 'value';
+	protected $legacyFile = DB_SITE;
+
 	public $dbFields = array(
 		'title' =>		'I am Guybrush Threepwood, mighty developer',
 		'slogan' =>		'',
@@ -66,7 +71,7 @@ class Site extends dbJSON
 
 	function __construct()
 	{
-		parent::__construct(DB_SITE);
+		parent::__construct('site');
 
 		// Set timezone
 		$this->setTimezone($this->timezone());
