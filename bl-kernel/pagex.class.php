@@ -52,15 +52,12 @@ class Page
 	// (boolean) $sanitize, TRUE returns the content sanitized
 	public function contentRaw($sanitize = false)
 	{
+		global $pages;
 		$key = $this->key();
 		if (empty($key)) {
 			return '';
 		}
-		$filePath = PATH_PAGES . $key . DS . FILENAME;
-		if (!file_exists($filePath)) {
-			return '';
-		}
-		$contentRaw = file_get_contents($filePath);
+		$contentRaw = $pages->getContent($key);
 
 		if ($sanitize) {
 			return Sanitize::html($contentRaw);

@@ -1,7 +1,13 @@
 <?php defined('BLUDIT') or die('Bludit CMS.');
 
-class Pages extends dbJSON
+class Pages extends dbMedoo
 {
+
+	protected $primaryKey = 'page_key';
+	protected $jsonColumns = array('tags', 'custom');
+	protected $withContent = true;
+	protected $legacyContentPaths = true;
+	protected $legacyFile = DB_PAGES;
 
 	protected $parentKeyList = array();
 	protected $dbFields = array(
@@ -27,7 +33,7 @@ class Pages extends dbJSON
 
 	function __construct()
 	{
-		parent::__construct(DB_PAGES);
+		parent::__construct('pages');
 	}
 
 	public function getDefaultFields()
@@ -39,10 +45,21 @@ class Pages extends dbJSON
 	public function getPageDB($key)
 	{
 		if ($this->exists($key)) {
-			return $this->db[$key];
+			$page = $this->db[$key];
+			unset($page['content']);
+			return $page;
 		}
 
 		return false;
+	}
+
+	// Returns the raw content of a page stored in the database
+	public function getContent($key)
+	{
+		if ($this->exists($key) && isset($this->db[$key]['content'])) {
+			return $this->db[$key]['content'];
+		}
+		return '';
 	}
 
 	// Returns TRUE if the page is visible for the visitors
@@ -152,20 +169,11 @@ class Pages extends dbJSON
 			$row['type'] = 'scheduled';
 		}
 
-		// Create the directory
-		if (Filesystem::mkdir(PATH_PAGES . $key, true) === false) {
-			Log::set(__METHOD__ . LOG_SEP . 'Error occurred when trying to create the directory [' . PATH_PAGES . $key . ']', LOG_TYPE_ERROR);
-			return false;
-		}
-
-		// Create the index.txt and save the file
-		if (file_put_contents(PATH_PAGES . $key . DS . FILENAME, $contentRaw) === false) {
-			Log::set(__METHOD__ . LOG_SEP . 'Error occurred when trying to create the content in the file [' . FILENAME . ']', LOG_TYPE_ERROR);
-			return false;
-		}
+		// Content stored in the database
+		$row['content'] = $contentRaw;
 
 		// Checksum MD5
-		$row['md5file'] = md5_file(PATH_PAGES . $key . DS . FILENAME);
+		$row['md5file'] = md5($contentRaw);
 
 		// Insert in database
 		$this->db[$key] = $row;
@@ -281,26 +289,20 @@ class Pages extends dbJSON
 			$row['type'] = 'scheduled';
 		}
 
-		// Move the directory from old key to new key only if the keys are different
+		// Regenerate the symlink to the uploads directory when the key changes
 		if ($newKey !== $key) {
-			if (Filesystem::mv(PATH_PAGES . $key, PATH_PAGES . $newKey) === false) {
-				Log::set(__METHOD__ . LOG_SEP . 'Error occurred when trying to move the directory to ' . PATH_PAGES . $newKey);
-				return false;
+			if (is_link(PATH_UPLOADS_PAGES . $key)) {
+				unlink(PATH_UPLOADS_PAGES . $key);
 			}
-
-			// Regenerate the symlink to a proper directory
-			unlink(PATH_UPLOADS_PAGES . $key);
 			Filesystem::symlink(PATH_UPLOADS_PAGES . $row['uuid'], PATH_UPLOADS_PAGES . $newKey);
 		}
 
 		// If the content was passed via arguments replace the content
+		$contentRaw = isset($this->db[$key]['content']) ? $this->db[$key]['content'] : '';
 		if (isset($args['content']) && $args['content'] !== '') {
-			// Make the index.txt and save the file.
-			if (file_put_contents(PATH_PAGES . $newKey . DS . FILENAME, $args['content']) === false) {
-				Log::set(__METHOD__ . LOG_SEP . 'Error occurred when trying to put the content in the file ' . FILENAME);
-				return false;
-			}
+			$contentRaw = $args['content'];
 		}
+		$row['content'] = $contentRaw;
 
 		// Remove the old row
 		unset($this->db[$key]);
@@ -309,7 +311,7 @@ class Pages extends dbJSON
 		$this->reindexChildren($key, $newKey);
 
 		// Checksum MD5
-		$row['md5file'] = md5_file(PATH_PAGES . $newKey . DS . FILENAME);
+		$row['md5file'] = md5($contentRaw);
 
 		// Insert in database the new row
 		$this->db[$newKey] = $row;
@@ -360,9 +362,11 @@ class Pages extends dbJSON
 			return false;
 		}
 
-		// Delete directory and files
-		if (Filesystem::deleteRecursive(PATH_PAGES . $key) === false) {
-			Log::set(__METHOD__ . LOG_SEP . 'Error occurred when trying to delete the directory ' . PATH_PAGES . $key, LOG_TYPE_ERROR);
+		// Delete legacy directory and files if they exist
+		if (is_dir(PATH_PAGES . $key)) {
+			if (Filesystem::deleteRecursive(PATH_PAGES . $key) === false) {
+				Log::set(__METHOD__ . LOG_SEP . 'Error occurred when trying to delete the directory ' . PATH_PAGES . $key, LOG_TYPE_ERROR);
+			}
 		}
 
 		// Delete page images directory; The function already check if exists the directory
