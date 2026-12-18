@@ -73,7 +73,7 @@ class Application
 
 		$this->command('site:info', 'Show database driver, tables and version', function () {
 			$this->out('Bludit ' . (defined('BLUDIT_VERSION') ? BLUDIT_VERSION : ''));
-			$this->out('Database driver: ' . Database::driver());
+			$this->out('Database driver: ' . \Database::driver());
 			$tables = app('backup')->tables();
 			$this->out('Tables: ' . implode(', ', $tables));
 			$this->out('Backup directory: ' . app('backup')->directory());
