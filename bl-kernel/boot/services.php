@@ -20,6 +20,12 @@ $container->singleton('migrator', function () {
 $container->singleton('backup', function () {
 	return new \Bludit\Database\Backup();
 });
+$container->singleton('cache', function () {
+	return new \Bludit\Core\Cache();
+});
+$container->singleton('Bludit\\Core\\Cache', function () {
+	return new \Bludit\Core\Cache();
+});
 
 $repositories = array(
 	'repository.pages' => 'Bludit\\Repository\\PagesRepository',
