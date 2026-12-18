@@ -79,8 +79,13 @@ mb_internal_encoding(CHARSET);
 // Set HTTP output character encoding
 mb_http_output(CHARSET);
 
+// Database layer (Medoo)
+include(PATH_KERNEL . 'vendors' . DS . 'medoo' . DS . 'Medoo.php');
+include(PATH_HELPERS . 'database.class.php');
+
 // Inclde Abstract Classes
 include(PATH_ABSTRACT . 'dbjson.class.php');
+include(PATH_ABSTRACT . 'dbmedoo.class.php');
 include(PATH_ABSTRACT . 'dblist.class.php');
 include(PATH_ABSTRACT . 'plugin.class.php');
 

@@ -15,7 +15,7 @@ if (version_compare(phpversion(), '8.0', '<')) {
 }
 
 // Check PHP modules
-$modulesRequired = array('mbstring', 'json', 'gd', 'dom', 'session', 'fileinfo');
+$modulesRequired = array('mbstring', 'json', 'gd', 'dom', 'session', 'fileinfo', 'pdo');
 $modulesRequiredExit = false;
 $modulesRequiredMissing = '';
 foreach ($modulesRequired as $module) {
@@ -127,7 +127,10 @@ mb_http_output(CHARSET);
 define('DIR_PERMISSIONS', 0755);
 
 // --- PHP Classes ---
+include(PATH_KERNEL . 'vendors' . DS . 'medoo' . DS . 'Medoo.php');
+include(PATH_HELPERS . 'database.class.php');
 include(PATH_ABSTRACT . 'dbjson.class.php');
+include(PATH_ABSTRACT . 'dbmedoo.class.php');
 include(PATH_HELPERS . 'sanitize.class.php');
 include(PATH_HELPERS . 'valid.class.php');
 include(PATH_HELPERS . 'text.class.php');
