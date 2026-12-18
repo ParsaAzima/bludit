@@ -4,6 +4,8 @@ namespace Bludit\Repository;
 
 defined('BLUDIT') or die('Bludit CMS.');
 
+use Database;
+
 class SyslogRepository extends AbstractRepository
 {
 	protected $table = 'syslog';

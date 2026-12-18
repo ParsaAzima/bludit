@@ -4,6 +4,8 @@ namespace Bludit\Repository;
 
 defined('BLUDIT') or die('Bludit CMS.');
 
+use Database;
+
 class SecurityRepository extends AbstractRepository
 {
 	protected $table = 'security';
