@@ -38,6 +38,12 @@ $container->singleton('jobs', function () {
 $container->singleton('Bludit\\Core\\JobQueue', function () {
 	return new \Bludit\Core\JobQueue();
 });
+$container->singleton('revisions', function () {
+	return new \Bludit\Content\RevisionHistory();
+});
+$container->singleton('Bludit\\Content\\RevisionHistory', function () {
+	return new \Bludit\Content\RevisionHistory();
+});
 
 $repositories = array(
 	'repository.pages' => 'Bludit\\Repository\\PagesRepository',

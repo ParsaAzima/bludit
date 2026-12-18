@@ -208,6 +208,33 @@ class Application
 			return 0;
 		});
 
+		$this->command('revisions:list', 'List page revisions, usage: revisions:list <pageKey>', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: revisions:list <pageKey>');
+				return 1;
+			}
+			$rows = array();
+			foreach (app('revisions')->forPage($args[0]) as $revision) {
+				$rows[] = array($revision['id'], date('Y-m-d H:i:s', $revision['created_at']), $revision['username'], $revision['title']);
+			}
+			$this->table(array('ID', 'CREATED AT', 'USERNAME', 'TITLE'), $rows);
+			return 0;
+		});
+
+		$this->command('revisions:restore', 'Restore a page revision, usage: revisions:restore <id>', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: revisions:restore <id>');
+				return 1;
+			}
+			$pageKey = app('revisions')->restore($args[0]);
+			if ($pageKey === false) {
+				$this->out('Revision or page not found.');
+				return 1;
+			}
+			$this->out('Revision restored to page: ' . $pageKey);
+			return 0;
+		});
+
 		$this->command('compat:check', 'Check plugin and theme API compatibility', function () {
 			$errors = \Bludit\Compat\LegacyBridge::check();
 			if (empty($errors)) {

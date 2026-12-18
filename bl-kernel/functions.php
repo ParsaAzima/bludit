@@ -464,6 +464,13 @@ function createPage($args)
         'dictionaryKey' => 'new-content-created',
         'notes' => (empty($args['title']) ? $key : $args['title'])
       ));
+      if (function_exists('app')) {
+        try {
+          app('revisions')->record($key, null, Session::get('username'));
+        } catch (Throwable $e) {
+          Log::set('RevisionHistory' . LOG_SEP . $e->getMessage(), LOG_TYPE_ERROR);
+        }
+      }
     }
 
     return $key;
@@ -533,6 +540,13 @@ function editPage($args)
         'dictionaryKey' => 'content-edited',
         'notes' => empty($args['title']) ? $key : $args['title']
       ));
+      if (function_exists('app')) {
+        try {
+          app('revisions')->record($key, null, Session::get('username'));
+        } catch (Throwable $e) {
+          Log::set('RevisionHistory' . LOG_SEP . $e->getMessage(), LOG_TYPE_ERROR);
+        }
+      }
     }
 
     return $key;
