@@ -2,9 +2,13 @@
 
 class Tags extends dbList {
 
+	protected $primaryKey = 'tag_key';
+	protected $jsonColumns = array('list');
+	protected $legacyFile = DB_TAGS;
+
 	function __construct()
 	{
-		parent::__construct(DB_TAGS);
+		parent::__construct('tags');
 	}
 
 	function numberOfPages($key)

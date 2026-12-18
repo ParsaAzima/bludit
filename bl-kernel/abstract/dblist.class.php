@@ -19,13 +19,13 @@ Database structure
 }
 */
 
-class dbList extends dbJSON
+class dbList extends dbMedoo
 {
 	public $db = array();
 
-	function __construct($file)
+	function __construct($table)
 	{
-		parent::__construct($file);
+		parent::__construct($table);
 	}
 
 	public function keys()

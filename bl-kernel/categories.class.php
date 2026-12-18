@@ -2,9 +2,13 @@
 
 class Categories extends dbList {
 
+	protected $primaryKey = 'category_key';
+	protected $jsonColumns = array('list');
+	protected $legacyFile = DB_CATEGORIES;
+
 	function __construct()
 	{
-		parent::__construct(DB_CATEGORIES);
+		parent::__construct('categories');
 	}
 
 	function numberOfPages($key)
