@@ -671,6 +671,14 @@ function install($adminPassword, $timezone)
 		'newVersionAlert' => true
 	));
 
+	// Apply the pending migrations (baseline, cache and jobs tables)
+	try {
+		$migrator = new \Bludit\Database\Migrator();
+		$migrator->migrate();
+	} catch (Throwable $e) {
+		error_log('[ERROR] Migrations failed: ' . $e->getMessage(), 0);
+	}
+
 	return true;
 }
 
