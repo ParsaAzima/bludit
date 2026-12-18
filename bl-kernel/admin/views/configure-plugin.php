@@ -1,34 +1,19 @@
-<?php defined('BLUDIT') or die('Bludit CMS.'); ?>
+<?php defined('BLUDIT') or die('Bludit CMS.');
 
-<?php echo Bootstrap::formOpen(array('id'=>'jsform', 'class'=>'plugin-form')); ?>
-
-<div class="form-header">
+echo ui_page_header($plugin->name(), '', ui_btn($L->g('Plugins'), array('href' => HTML_PATH_ADMIN_ROOT . 'plugins', 'icon' => 'arrow-left', 'variant' => 'outline', 'size' => 'sm')));
+if (!$plugin->isCompatible()) {
+	echo ui_alert($L->g('This plugin may not be supported by this version of Bludit'), 'warning');
+}
+?>
+<form method="post" class="plugin-form space-y-4">
+	<input type="hidden" name="tokenCSRF" value="<?php echo ui_e($security->getTokenCSRF()) ?>">
+	<div class="ui-card p-6">
+		<?php echo $plugin->form(); ?>
+	</div>
 	<?php if ($plugin->formButtons()): ?>
-	<div class="form-header-actions">
-		<button type="submit" class="btn btn-primary btn-sm" name="save"><?php $L->p('Save') ?></button>
-		<a class="btn btn-secondary btn-sm" href="<?php echo HTML_PATH_ADMIN_ROOT.'plugins' ?>" role="button"><?php $L->p('Cancel') ?></a>
+	<div class="flex flex-wrap items-center gap-2">
+		<?php echo ui_btn($L->g('Save'), array('name' => 'save', 'icon' => 'check')) ?>
+		<?php echo ui_btn($L->g('Cancel'), array('href' => HTML_PATH_ADMIN_ROOT . 'plugins', 'variant' => 'outline')) ?>
 	</div>
 	<?php endif; ?>
-	<?php echo Bootstrap::pageTitle(array('title'=>$plugin->name(), 'icon'=>'puzzle-piece')); ?>
-</div>
-
-<div class="form-card">
-
-<?php
-	// Token CSRF
-	echo Bootstrap::formInputHidden(array(
-		'name'=>'tokenCSRF',
-		'value'=>$security->getTokenCSRF()
-	));
-
-	// Compatibility warning
-	if (!$plugin->isCompatible()) {
-		echo '<div class="alert alert-warning mt-2">' . $L->g('This plugin may not be supported by this version of Bludit') . '</div>';
-	}
-
-	// Print the plugin form
-	echo $plugin->form();
-?>
-
-</div>
-<?php echo Bootstrap::formClose(); ?>
+</form>

@@ -1,163 +1,56 @@
-<?php defined('BLUDIT') or die('Bludit CMS.');
+<?php defined('BLUDIT') or die('Bludit CMS.'); ?>
 
-// Logo and title
-$logoPath = HTML_PATH_CORE_IMG . 'logo.svg';
-$logoClass = 'logo-icon';
-if (defined('BLUDIT_PRO') && $site->logo(false)) {
-	$logoPath = $site->logo(true);
-	$logoClass = 'logo-icon custom-logo';
-}
-
-echo '
-<div class="login-logo">
-	<div class="' . $logoClass . '">
-		<img src="' . $logoPath . '" alt="">
+<div class="mb-6 flex flex-col items-center gap-3 text-center">
+	<div class="flex size-11 items-center justify-center rounded-xl bg-primary shadow-sm">
+		<img src="<?php echo HTML_PATH_CORE_IMG ?>logo.svg" alt="Bludit" width="24" height="24" class="brightness-0 invert">
 	</div>
-	<h1>' . (defined('BLUDIT_PRO') ? Sanitize::html($site->title()) : 'BLUDIT') . '</h1>
-</div>
-';
-
-echo Bootstrap::formOpen(array());
-
-echo Bootstrap::formInputHidden(array(
-	'name' => 'tokenCSRF',
-	'value' => $security->getTokenCSRF()
-));
-
-// Username field with icon
-echo '
-<div class="form-group">
-	<label for="jsusername">' . $L->g('Username') . '</label>
-	<div class="input-icon-wrapper">
-		<input type="text"
-			dir="auto"
-			autocapitalize="none"
-			autocorrect="off"
-			spellcheck="false"
-			value="' . (isset($_POST['username']) ? Sanitize::html($_POST['username']) : '') . '"
-			class="form-control"
-			id="jsusername"
-			name="username"
-			placeholder=" "
-			autocomplete="username"
-			autofocus
-			required>
-		<span class="input-icon">
-			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-				<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-				<circle cx="12" cy="7" r="4"></circle>
-			</svg>
-		</span>
+	<div class="space-y-1">
+		<h1 class="text-xl font-semibold tracking-tight"><?php echo (defined('BLUDIT_PRO') ? ui_e($site->title()) : 'BLUDIT') ?></h1>
+		<p class="text-sm text-muted-foreground"><?php $L->p('Login') ?></p>
 	</div>
 </div>
-';
 
-// Password field with icon
-echo '
-<div class="form-group">
-	<label for="jspassword">' . $L->g('Password') . '</label>
-	<div class="input-icon-wrapper">
-		<input type="password"
-			class="form-control has-password-toggle"
-			id="jspassword"
-			name="password"
-			placeholder=" "
-			autocomplete="current-password"
-			required>
-		<span class="input-icon">
-			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-				<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-				<path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-			</svg>
-		</span>
-		<button type="button" class="password-toggle" id="jspasswordToggle" aria-controls="jspassword" aria-pressed="false" aria-label="' . Sanitize::html($L->g('Show password')) . '" title="' . Sanitize::html($L->g('Show password')) . '">
-			<svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-				<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path>
-				<circle cx="12" cy="12" r="3"></circle>
-			</svg>
-			<svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-				<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
-				<path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
-				<path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
-				<line x1="2" y1="2" x2="22" y2="22"></line>
-			</svg>
-		</button>
+<form method="post" class="space-y-4" autocomplete="off">
+	<input type="hidden" name="tokenCSRF" value="<?php echo ui_e($security->getTokenCSRF()) ?>">
+
+	<div class="grid gap-2">
+		<label class="ui-label" for="jsusername"><?php $L->p('Username') ?></label>
+		<input type="text" id="jsusername" name="username" class="ui-input h-10" dir="auto" autocapitalize="none" autocorrect="off" spellcheck="false" value="<?php echo isset($_POST['username']) ? ui_e(Sanitize::html($_POST['username'])) : '' ?>" autocomplete="username" autofocus required>
 	</div>
-</div>
-';
 
-// Remember me checkbox
-echo '
-<div class="form-check">
-	<input class="form-check-input" type="checkbox" value="true" id="jsremember" name="remember">
-	<label class="form-check-label" for="jsremember">' . $L->g('Remember me') . '</label>
-</div>
-';
+	<div class="grid gap-2">
+		<label class="ui-label" for="jspassword"><?php $L->p('Password') ?></label>
+		<div class="relative">
+			<input type="password" id="jspassword" name="password" class="ui-input h-10 pe-10" autocomplete="current-password" required>
+			<button type="button" id="jspasswordToggle" class="absolute end-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent" aria-label="<?php echo ui_e($L->g('Show password')) ?>">
+				<span class="fa fa-eye"></span>
+			</button>
+		</div>
+	</div>
 
-// Submit button
-echo '
-<button type="submit" class="btn btn-login" name="save">
-	<span>' . $L->g('Login') . '</span>
-	<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-inline-start: 8px; vertical-align: middle;" aria-hidden="true">
-		<path d="M5 12h14"></path>
-		<path d="M12 5l7 7-7 7"></path>
-	</svg>
-</button>
-';
+	<div class="flex items-center justify-between gap-3">
+		<label class="flex items-center gap-2 text-sm text-muted-foreground" for="jsremember">
+			<input type="checkbox" id="jsremember" name="remember" value="true" class="size-4 rounded border-input accent-primary">
+			<?php $L->p('Remember me') ?>
+		</label>
+	</div>
 
-echo '</form>';
+	<button type="submit" class="ui-btn ui-btn-primary h-10 w-full" name="save">
+		<span><?php $L->p('Login') ?></span>
+		<span class="fa fa-arrow-right rtl:rotate-180"></span>
+	</button>
+</form>
 
-// Show/hide password
-echo '
 <script>
-(function() {
-	var input = document.getElementById("jspassword");
-	var toggle = document.getElementById("jspasswordToggle");
-	if (!input || !toggle) {
-		return;
-	}
-	var labels = {
-		show: ' . json_encode($L->g('Show password')) . ',
-		hide: ' . json_encode($L->g('Hide password')) . '
-	};
-
-	// SVG elements have no "hidden" property, toggle the attribute
-	function setHidden(element, hidden) {
-		if (hidden) {
-			element.setAttribute("hidden", "");
-		} else {
-			element.removeAttribute("hidden");
-		}
-	}
-
-	// Keep the focus (and the phone keyboard) on the password field
-	toggle.addEventListener("mousedown", function(event) {
-		event.preventDefault();
-	});
-
-	toggle.addEventListener("click", function() {
-		var show = input.type === "password";
-		input.type = show ? "text" : "password";
-		toggle.setAttribute("aria-pressed", show ? "true" : "false");
-		toggle.setAttribute("aria-label", show ? labels.hide : labels.show);
-		toggle.title = show ? labels.hide : labels.show;
-		setHidden(toggle.querySelector(".icon-eye"), show);
-		setHidden(toggle.querySelector(".icon-eye-off"), !show);
-	});
-
-	// Never submit the form with the password visible
-	input.form.addEventListener("submit", function() {
-		input.type = "password";
+(function () {
+	var input = document.getElementById('jspassword');
+	var button = document.getElementById('jspasswordToggle');
+	if (!input || !button) { return; }
+	button.addEventListener('click', function () {
+		var show = input.type === 'password';
+		input.type = show ? 'text' : 'password';
+		button.innerHTML = show ? '<span class="fa fa-eye-slash"></span>' : '<span class="fa fa-eye"></span>';
+		button.setAttribute('aria-label', show ? <?php echo json_encode($L->g('Hide password'), JSON_HEX_TAG | JSON_HEX_AMP) ?> : <?php echo json_encode($L->g('Show password'), JSON_HEX_TAG | JSON_HEX_AMP) ?>);
 	});
 })();
 </script>
-';
-
-// Footer
-if (!defined('BLUDIT_PRO')) {
-	echo '
-	<div class="login-footer">
-		<p>' . $L->g('Powered by') . ' <a href="https://www.bludit.com" target="_blank" rel="noopener">Bludit</a></p>
-	</div>
-	';
-}

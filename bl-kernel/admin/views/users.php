@@ -1,68 +1,43 @@
-<?php defined('BLUDIT') or die('Bludit CMS.'); ?>
+<?php defined('BLUDIT') or die('Bludit CMS.');
 
-<?php
-
-echo Bootstrap::pageTitle(array('title'=>$L->g('Users'), 'icon'=>'users'));
-
-echo Bootstrap::link(array(
-	'title'=>$L->g('add-a-new-user'),
-	'href'=>HTML_PATH_ADMIN_ROOT.'new-user',
-	'icon'=>'plus'
-));
-
-echo '
-<div class="table-card mt-3">
-<table class="table">
-	<thead>
-		<tr>
-			<th scope="col">'.$L->g('Username').'</th>
-			<th class="d-none d-md-table-cell" scope="col">'.$L->g('Email').'</th>
-			<th scope="col">'.$L->g('Role').'</th>
-			<th scope="col">'.$L->g('Status').'</th>
-			<th class="d-none d-lg-table-cell" scope="col">'.$L->g('Registered').'</th>
-		</tr>
-	</thead>
-	<tbody>
-';
-
-$roles = array(
-	'admin' => $L->g('Administrator'),
-	'editor' => $L->g('Editor'),
-	'author' => $L->g('Author')
-);
-
-$list = $users->keys();
-foreach ($list as $username) {
-	try {
-		$user = new User($username);
-		$picture = $user->profilePicture() ? $user->profilePicture() : HTML_PATH_CORE_IMG.'default.svg';
-		$role = isset($roles[$user->role()]) ? $roles[$user->role()] : $L->g('Reader');
-
-		echo '<tr>';
-		echo '<td class="align-middle"><div class="content-row">';
-		echo '<img class="row-avatar" alt="" src="'.$picture.'">';
-		echo '<div class="content-row-text">';
-		echo '<a class="row-title" href="'.HTML_PATH_ADMIN_ROOT.'edit-user/'.$username.'">'.$username.'</a>';
-		if ($user->nickname() && $user->nickname() !== $username) {
-			echo '<div class="row-meta"><span>'.$user->nickname().'</span></div>';
-		}
-		echo '</div></div></td>';
-		echo '<td class="align-middle d-none d-md-table-cell row-text">'.$user->email().'</td>';
-		echo '<td class="align-middle"><span class="pill-muted">'.$role.'</span></td>';
-		if ($user->enabled()) {
-			echo '<td class="align-middle"><span class="status-badge status-badge-inline status-published">'.$L->g('Enabled').'</span></td>';
-		} else {
-			echo '<td class="align-middle"><span class="pill-muted">'.$L->g('Disabled').'</span></td>';
-		}
-		echo '<td class="align-middle d-none d-lg-table-cell row-muted">'.Date::format($user->registered(), DB_DATE_FORMAT, ADMIN_PANEL_DATE_FORMAT).'</td>';
-		echo '</tr>';
-	} catch (Exception $e) {
-		// Continue
-	}
-}
-
-echo '
-	</tbody>
-</table>
+echo ui_page_header($L->g('Users'), '', ui_btn($L->g('add-a-new-user'), array('href' => HTML_PATH_ADMIN_ROOT . 'new-user', 'icon' => 'plus', 'size' => 'sm')));
+$roles = array('admin' => $L->g('Administrator'), 'editor' => $L->g('Editor'), 'author' => $L->g('Author'));
+?>
+<div class="ui-card overflow-hidden">
+	<div class="overflow-x-auto">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b text-xs text-muted-foreground">
+					<th class="px-5 py-3 text-start font-medium"><?php $L->p('Username') ?></th>
+					<th class="hidden px-4 py-3 text-start font-medium md:table-cell"><?php $L->p('Email') ?></th>
+					<th class="px-4 py-3 text-start font-medium"><?php $L->p('Role') ?></th>
+					<th class="px-4 py-3 text-start font-medium"><?php $L->p('Status') ?></th>
+					<th class="hidden px-4 py-3 text-start font-medium lg:table-cell"><?php $L->p('Registered') ?></th>
+				</tr>
+			</thead>
+			<tbody class="divide-y">
+				<?php foreach ($users->keys() as $username):
+					try { $userRow = new User($username); } catch (Exception $e) { continue; }
+					$picture = $userRow->profilePicture() ? $userRow->profilePicture() : HTML_PATH_CORE_IMG . 'default.svg';
+					$roleName = isset($roles[$userRow->role()]) ? $roles[$userRow->role()] : $L->g('Reader');
+				?>
+				<tr>
+					<td class="px-5 py-3">
+						<div class="flex items-center gap-3">
+							<img src="<?php echo ui_e($picture) ?>" alt="" class="size-9 rounded-full border object-cover">
+							<div class="min-w-0">
+								<a class="font-medium hover:underline" href="<?php echo HTML_PATH_ADMIN_ROOT . 'edit-user/' . ui_e($username) ?>"><?php echo ui_e($username) ?></a>
+								<?php if ($userRow->nickname() && $userRow->nickname() !== $username): ?><p class="text-xs text-muted-foreground"><?php echo ui_e($userRow->nickname()) ?></p><?php endif; ?>
+							</div>
+						</div>
+					</td>
+					<td class="hidden px-4 py-3 text-muted-foreground md:table-cell"><?php echo ui_e($userRow->email()) ?></td>
+					<td class="px-4 py-3"><?php echo ui_badge(ui_e($roleName), $userRow->role() === 'admin' ? 'default' : 'secondary') ?></td>
+					<td class="px-4 py-3"><?php echo $userRow->enabled() ? ui_badge($L->g('Enabled'), 'success') : ui_badge($L->g('Disabled'), 'muted') ?></td>
+					<td class="hidden px-4 py-3 text-muted-foreground lg:table-cell"><?php echo ui_e(Date::format($userRow->registered(), DB_DATE_FORMAT, ADMIN_PANEL_DATE_FORMAT)) ?></td>
+				</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+	</div>
 </div>
-';

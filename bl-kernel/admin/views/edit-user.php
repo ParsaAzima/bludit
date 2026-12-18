@@ -1,288 +1,137 @@
-<?php defined('BLUDIT') or die('Bludit CMS.'); ?>
+<?php defined('BLUDIT') or die('Bludit CMS.');
 
-<?php echo Bootstrap::formOpen(array('id' => 'jsform', 'class' => 'tab-content')); ?>
-
-<div class="form-header">
-	<div class="form-header-actions">
-		<button type="submit" class="btn btn-primary btn-sm" name="save"><?php $L->p('Save') ?></button>
-		<a class="btn btn-secondary btn-sm" href="<?php echo HTML_PATH_ADMIN_ROOT . 'users' ?>" role="button"><?php $L->p('Cancel') ?></a>
-	</div>
-	<?php echo Bootstrap::pageTitle(array('title' => $L->g('Edit user'), 'icon' => 'user')); ?>
-</div>
-
-<!-- TABS -->
-<nav class="mb-3">
-	<div class="nav nav-tabs" id="nav-tab" role="tablist">
-		<a class="nav-item nav-link active" id="nav-profile-tab" data-bs-toggle="tab" href="#profile" role="tab" aria-controls="nav-profile" aria-selected="false"><?php $L->p('Profile') ?></a>
-		<a class="nav-item nav-link" id="nav-picture-tab" data-bs-toggle="tab" href="#picture" role="tab" aria-controls="nav-picture" aria-selected="false"><?php $L->p('Profile picture') ?></a>
-		<a class="nav-item nav-link" id="nav-security-tab" data-bs-toggle="tab" href="#security" role="tab" aria-controls="nav-security" aria-selected="false"><?php $L->p('Security') ?></a>
-		<a class="nav-item nav-link" id="nav-social-tab" data-bs-toggle="tab" href="#social" role="tab" aria-controls="nav-social" aria-selected="false"><?php $L->p('Social Networks') ?></a>
-	</div>
-</nav>
-
-<?php
-// Token CSRF
-echo Bootstrap::formInputHidden(array(
-	'name' => 'tokenCSRF',
-	'value' => $security->getTokenCSRF()
-));
-
-// Username
-echo Bootstrap::formInputHidden(array(
-	'name' => 'username',
-	'value' => $user->username()
-));
+$isAdmin = checkRole(array('admin'), false);
+echo ui_page_header($L->g('Edit user'), ui_e($user->username()), ui_btn($L->g('Change password'), array('href' => HTML_PATH_ADMIN_ROOT . 'user-password/' . ui_e($user->username()), 'variant' => 'outline', 'size' => 'sm', 'icon' => 'key')));
 ?>
+<form method="post" id="jsform" class="space-y-6">
+	<input type="hidden" name="tokenCSRF" value="<?php echo ui_e($security->getTokenCSRF()) ?>">
+	<input type="hidden" name="username" value="<?php echo ui_e($user->username()) ?>">
 
-<div class="tab-content" id="nav-tabContent">
-	<!-- Profile tab -->
-	<div class="tab-pane fade show active" id="profile" role="tabpanel" aria-labelledby="nav-profile-tab">
-		<?php
-		// Display username but disable the field
-		echo Bootstrap::formInputText(array(
-			'name' => 'usernameDisabled',
-			'label' => $L->g('Username'),
-			'value' => $user->username(),
-			'class' => '',
-			'placeholder' => '',
-			'disabled' => true,
-			'tip' => ''
-		));
-
-		if ($login->role() === 'admin') {
-			echo Bootstrap::formSelect(array(
-				'name' => 'role',
-				'label' => $L->g('Role'),
-				'options' => array('author' => $L->g('Author'), 'editor' => $L->g('Editor'), 'admin' => $L->g('Administrator')),
-				'selected' => $user->role(),
-				'class' => '',
-				'tip' => $L->g('author-can-write-and-edit-their-own-content')
-			));
-		}
-
-		echo Bootstrap::formInputText(array(
-			'name' => 'email',
-			'label' => $L->g('Email'),
-			'value' => $user->email(),
-			'class' => '',
-			'placeholder' => '',
-			'tip' => ''
-		));
-
-		echo Bootstrap::formInputText(array(
-			'name' => 'nickname',
-			'label' => $L->g('Nickname'),
-			'value' => $user->nickname(),
-			'class' => '',
-			'placeholder' => '',
-			'tip' => $L->g('The nickname is almost used in the themes to display the author of the content')
-		));
-
-		echo Bootstrap::formInputText(array(
-			'name' => 'firstName',
-			'label' => $L->g('First Name'),
-			'value' => $user->firstName(),
-			'class' => '',
-			'placeholder' => '',
-			'tip' => ''
-		));
-
-		echo Bootstrap::formInputText(array(
-			'name' => 'lastName',
-			'label' => $L->g('Last Name'),
-			'value' => $user->lastName(),
-			'class' => '',
-			'placeholder' => '',
-			'tip' => ''
-		));
-
-		echo Bootstrap::formInputText(array(
-			'name' => 'website',
-			'label' => $L->g('Website'),
-			'value' => $user->website(),
-			'class' => '',
-			'placeholder' => 'https://',
-			'tip' => ''
-		));
-
-		echo Bootstrap::formTextarea(array(
-			'name' => 'description',
-			'label' => $L->g('Biography'),
-			'value' => $user->description(),
-			'class' => '',
-			'placeholder' => '',
-			'rows' => 4,
-			'tip' => $L->g('a-short-text-about-the-user-some-themes-display-it-next-to-the-content')
-		));
-		?>
+	<div class="flex flex-wrap items-center gap-2">
+		<?php echo ui_btn($L->g('Save'), array('name' => 'save', 'icon' => 'check')) ?>
+		<?php echo ui_btn($L->g('Cancel'), array('href' => HTML_PATH_ADMIN_ROOT . ($isAdmin ? 'users' : 'dashboard'), 'variant' => 'outline')) ?>
 	</div>
 
-	<!-- Profile picture tab -->
-	<div class="tab-pane fade" id="picture" role="tabpanel" aria-labelledby="nav-picture-tab">
-		<div class="container">
-			<div class="row">
-				<div class="col-lg-4 col-sm-12 p-0 pe-2">
-					<label class="form-label" for="jsprofilePictureInputFile"><?php $L->p('Upload image'); ?></label>
-					<input type="file" class="form-control" id="jsprofilePictureInputFile" name="profilePictureInputFile">
-					<button id="jsbuttonRemovePicture" type="button" class="btn btn-secondary w-100 mt-3 mb-3<?php echo $user->profilePicture() ? '' : ' d-none' ?>"><?php $L->p('Remove profile picture'); ?></button>
-				</div>
-				<div class="col-lg-8 col-sm-12 p-0 text-center">
-					<img id="jsprofilePicturePreview" class="img-fluid img-thumbnail" alt="<?php $L->p('Profile picture') ?>" src="<?php echo ($user->profilePicture() ? $user->profilePicture() . '?version=' . time() : HTML_PATH_CORE_IMG . 'default.svg') ?>" />
-				</div>
+	<div class="inline-flex flex-wrap rounded-lg bg-muted p-1" data-tab-group="user">
+		<button type="button" class="ui-tab-trigger active rounded-md px-3 py-1.5 text-sm font-medium" data-tab="profile"><?php $L->p('Profile') ?></button>
+		<button type="button" class="ui-tab-trigger rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground" data-tab="picture"><?php $L->p('Profile picture') ?></button>
+		<button type="button" class="ui-tab-trigger rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground" data-tab="security"><?php $L->p('Security') ?></button>
+		<button type="button" class="ui-tab-trigger rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground" data-tab="social"><?php $L->p('Social Networks') ?></button>
+	</div>
+
+	<div class="ui-card active p-6" data-tab-panel-group="user" data-tab-panel="profile">
+		<div class="grid gap-5 md:grid-cols-2">
+			<div class="md:col-span-2">
+				<?php echo ui_input(array('name' => 'usernameDisabled', 'label' => $L->g('Username'), 'value' => $user->username(), 'disabled' => true)); ?>
+			</div>
+			<?php if ($isAdmin): ?>
+			<div class="md:col-span-2">
+				<?php echo ui_select(array('name' => 'role', 'label' => $L->g('Role'), 'options' => array('author' => $L->g('Author'), 'editor' => $L->g('Editor'), 'admin' => $L->g('Administrator')), 'selected' => $user->role(), 'tip' => $L->g('author-can-write-and-edit-their-own-content'))); ?>
+			</div>
+			<?php endif; ?>
+			<?php
+			echo ui_input(array('name' => 'email', 'type' => 'email', 'label' => $L->g('Email'), 'value' => $user->email()));
+			echo ui_input(array('name' => 'nickname', 'label' => $L->g('Nickname'), 'value' => $user->nickname(), 'tip' => $L->g('The nickname is almost used in the themes to display the author of the content')));
+			echo ui_input(array('name' => 'firstName', 'label' => $L->g('First Name'), 'value' => $user->firstName()));
+			echo ui_input(array('name' => 'lastName', 'label' => $L->g('Last Name'), 'value' => $user->lastName()));
+			echo ui_input(array('name' => 'website', 'label' => $L->g('Website'), 'value' => $user->website(), 'placeholder' => 'https://'));
+			echo ui_input(array('name' => 'picture', 'label' => $L->g('Profile picture'), 'value' => $user->profilePicture(), 'noAutocomplete' => true));
+			?>
+			<div class="md:col-span-2">
+				<?php echo ui_textarea(array('name' => 'description', 'label' => $L->g('Biography'), 'value' => $user->description(), 'rows' => 4, 'tip' => $L->g('a-short-text-about-the-user-some-themes-display-it-next-to-the-content'))); ?>
 			</div>
 		</div>
-		<script>
-			$("#jsbuttonRemovePicture").on("click", function() {
-				var formData = new FormData();
-				formData.append('tokenCSRF', tokenCSRF);
-				formData.append('username', $("#jsusername").val());
-				$.ajax({
-					url: HTML_PATH_ADMIN_ROOT + "ajax/profile-picture-remove",
-					type: "POST",
-					data: formData,
-					cache: false,
-					contentType: false,
-					processData: false
-				}).done(function(data) {
-					if (data.status == 0) {
-						$("#jsprofilePicturePreview").attr("src", "<?php echo HTML_PATH_CORE_IMG . 'default.svg' ?>");
-						$("#jsprofilePictureInputFile").val("");
-						$("#jsbuttonRemovePicture").addClass("d-none");
-					} else {
-						showAlert(data.message);
-					}
-				});
-			});
-
-			$("#jsprofilePictureInputFile").on("change", function() {
-				var formData = new FormData();
-				formData.append('tokenCSRF', tokenCSRF);
-				formData.append('profilePictureInputFile', $(this)[0].files[0]);
-				formData.append('username', $("#jsusername").val());
-				$.ajax({
-					url: HTML_PATH_ADMIN_ROOT + "ajax/profile-picture-upload",
-					type: "POST",
-					data: formData,
-					cache: false,
-					contentType: false,
-					processData: false
-				}).done(function(data) {
-					if (data.status == 0) {
-						$("#jsprofilePicturePreview").attr('src', data.absoluteURL + "?time=" + Math.random());
-						$("#jsbuttonRemovePicture").removeClass("d-none");
-					} else {
-						showAlert(data.message);
-					}
-				});
-			});
-		</script>
 	</div>
 
-	<!-- Security tab -->
-	<div class="tab-pane fade" id="security" role="tabpanel" aria-labelledby="nav-security-tab">
-		<?php
-		echo Bootstrap::formTitle(array('title' => $L->g('Password')));
-
-		echo '
-		<div class="mb-3">
-			<a href="' . HTML_PATH_ADMIN_ROOT . 'user-password/' . $user->username() . '" class="btn btn-secondary">' . $L->g('Change password') . '</a>
+	<div class="ui-card p-6" data-tab-panel-group="user" data-tab-panel="picture">
+		<div class="grid items-start gap-6 md:grid-cols-[1fr_auto]">
+			<div class="space-y-4">
+				<div class="grid gap-2">
+					<label class="ui-label" for="jsprofilePictureInputFile"><?php $L->p('Upload image') ?></label>
+					<input type="file" id="jsprofilePictureInputFile" name="profilePictureInputFile" accept="image/*" class="ui-input py-1.5 file:me-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-xs file:font-medium">
+				</div>
+				<button type="button" id="jsbuttonRemovePicture" class="ui-btn ui-btn-outline h-9 px-4 <?php echo $user->profilePicture() ? '' : 'hidden' ?>"><span class="fa fa-trash"></span><span><?php $L->p('Remove profile picture') ?></span></button>
+			</div>
+			<div class="text-center">
+				<img id="jsprofilePicturePreview" src="<?php echo ui_e($user->profilePicture() ? $user->profilePicture() . '?version=' . time() : HTML_PATH_CORE_IMG . 'default.svg') ?>" alt="<?php $L->p('Profile picture') ?>" class="size-40 rounded-full border bg-muted object-cover">
+			</div>
 		</div>
-		';
+	</div>
 
-		echo Bootstrap::formTitle(array('title' => $L->g('Authentication Token')));
-
-		echo Bootstrap::formInputText(array(
-			'name' => 'tokenAuth',
-			'label' => $L->g('Token'),
-			'value' => $user->tokenAuth(),
-			'class' => '',
-			'disabled' => true,
-			'tip' => $L->g('this-token-is-similar-to-a-password-it-should-not-be-shared')
-		));
-
-		if (checkRole(array('admin'), false)) {
-			echo Bootstrap::formTitle(array('title' => $L->g('Status')));
-
-			echo Bootstrap::formInputText(array(
-				'name' => 'status',
-				'label' => $L->g('Current status'),
-				'value' => $user->enabled() ? $L->g('Enabled') : $L->g('Disabled'),
-				'class' => '',
-				'disabled' => true,
-				'tip' => $user->enabled() ? '' : $L->g('To enable the user you must set a new password')
-			));
-
-			if ($user->enabled()) {
-				echo '
-				<div class="row mb-3">
-				<div class="col-sm-2"></div>
-				<div class="col-sm-10 d-flex flex-wrap gap-2">
-					<button type="submit" class="btn btn-warning" id="jsdisableUser" name="disableUser">' . $L->g('Disable user') . '</button>
-					<button type="submit" class="btn btn-danger" id="jsdeleteUserAndKeepContent" name="deleteUserAndKeepContent">' . $L->g('Delete user and keep content') . '</button>
-					<button type="submit" class="btn btn-danger" id="jsdeleteUserAndDeleteContent" name="deleteUserAndDeleteContent">' . $L->g('Delete user and delete content') . '</button>
-				</div>
-				</div>
-				';
+	<div class="ui-card p-6" data-tab-panel-group="user" data-tab-panel="security">
+		<div class="grid gap-5">
+			<?php
+			echo ui_input(array('name' => 'tokenAuth', 'label' => $L->g('Token'), 'value' => $user->tokenAuth(), 'disabled' => true, 'tip' => $L->g('this-token-is-similar-to-a-password-it-should-not-be-shared')));
+			if ($isAdmin) {
+				echo ui_input(array('name' => 'status', 'label' => $L->g('Current status'), 'value' => $user->enabled() ? $L->g('Enabled') : $L->g('Disabled'), 'disabled' => true, 'tip' => $user->enabled() ? '' : $L->g('To enable the user you must set a new password')));
+				if ($user->enabled()) {
+					echo '<div class="flex flex-wrap gap-2 border-t pt-4">';
+					echo '<button type="submit" class="ui-btn ui-btn-outline h-9 px-4" name="disableUser"><span class="fa fa-ban"></span><span>' . $L->g('Disable user') . '</span></button>';
+					echo '<button type="submit" class="ui-btn ui-btn-destructive h-9 px-4" name="deleteUserAndKeepContent" onclick="return confirm(' . ui_e(json_encode($L->g('Are you sure you want to delete this user?'))) . ')"><span class="fa fa-trash"></span><span>' . $L->g('Delete user and keep content') . '</span></button>';
+					echo '<button type="submit" class="ui-btn ui-btn-destructive h-9 px-4" name="deleteUserAndDeleteContent" onclick="return confirm(' . ui_e(json_encode($L->g('Are you sure you want to delete this user and all their content?'))) . ')"><span class="fa fa-trash"></span><span>' . $L->g('Delete user and delete content') . '</span></button>';
+					echo '</div>';
+				}
 			}
-		}
-		?>
+			?>
+		</div>
 	</div>
 
-	<!-- Social Networks tab -->
-	<div class="tab-pane fade" id="social" role="tabpanel" aria-labelledby="nav-social-tab">
+	<div class="ui-card p-6" data-tab-panel-group="user" data-tab-panel="social">
 		<?php
-		// Field => Label, the field "twitter" is X and keeps the old name for compatibility with themes
 		$socialNetworks = array(
-			'twitter' => 'X',
-			'facebook' => 'Facebook',
-			'instagram' => 'Instagram',
-			'threads' => 'Threads',
-			'bluesky' => 'Bluesky',
-			'mastodon' => 'Mastodon',
-			'linkedin' => 'LinkedIn',
-			'xing' => 'Xing',
-			'youtube' => 'YouTube',
-			'tiktok' => 'TikTok',
-			'twitch' => 'Twitch',
-			'reddit' => 'Reddit',
-			'pinterest' => 'Pinterest',
-			'telegram' => 'Telegram',
-			'vk' => 'VK',
-			'github' => 'GitHub',
-			'gitlab' => 'GitLab',
-			'codepen' => 'CodePen'
+			'twitter' => 'X', 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'threads' => 'Threads',
+			'bluesky' => 'Bluesky', 'mastodon' => 'Mastodon', 'linkedin' => 'LinkedIn', 'xing' => 'Xing',
+			'youtube' => 'YouTube', 'tiktok' => 'TikTok', 'twitch' => 'Twitch', 'reddit' => 'Reddit',
+			'pinterest' => 'Pinterest', 'telegram' => 'Telegram', 'vk' => 'VK', 'github' => 'GitHub',
+			'gitlab' => 'GitLab', 'codepen' => 'CodePen'
 		);
-
+		echo '<div class="grid gap-5 md:grid-cols-2">';
 		foreach ($socialNetworks as $field => $label) {
-			echo Bootstrap::formInputText(array(
-				'name' => $field,
-				'label' => $label,
-				'value' => $user->getValue($field),
-				'class' => '',
-				'placeholder' => '',
-				'tip' => ''
-			));
+			echo ui_input(array('name' => $field, 'label' => $label, 'value' => $user->getValue($field), 'placeholder' => 'https://'));
 		}
+		echo '</div>';
 		?>
 	</div>
-</div>
-
-<?php echo Bootstrap::formClose(); ?>
+</form>
 
 <script>
-	// Open current tab after refresh page
-	$(function() {
-		$('a[data-bs-toggle="tab"]').on('click', function(e) {
-			window.localStorage.setItem('activeTab', $(e.target).attr('href'));
-			console.log($(e.target).attr('href'));
-		});
-		var activeTab = window.localStorage.getItem('activeTab');
-		if (activeTab) {
-			var tabEl = document.querySelector('#nav-tab a[href="' + activeTab + '"]');
-			if (tabEl) {
-				bootstrap.Tab.getOrCreateInstance(tabEl).show();
-			}
-			//window.localStorage.removeItem("activeTab");
-		}
+(function () {
+	var csrf = <?php echo json_encode($security->getTokenCSRF()) ?>;
+	var username = <?php echo json_encode($user->username()) ?>;
+	var adminRoot = <?php echo json_encode(HTML_PATH_ADMIN_ROOT) ?>;
+	var defaultPic = <?php echo json_encode(HTML_PATH_CORE_IMG . 'default.svg') ?>;
+	var input = document.getElementById('jsprofilePictureInputFile');
+	var preview = document.getElementById('jsprofilePicturePreview');
+	var removeBtn = document.getElementById('jsbuttonRemovePicture');
+
+	input.addEventListener('change', function () {
+		if (!input.files.length) { return; }
+		var data = new FormData();
+		data.append('tokenCSRF', csrf);
+		data.append('username', username);
+		data.append('profilePictureInputFile', input.files[0]);
+		fetch(adminRoot + 'ajax/profile-picture-upload', { method: 'POST', body: data, credentials: 'same-origin' })
+			.then(function (r) { return r.json(); })
+			.then(function (res) {
+				if (res.status === 0) {
+					preview.src = res.absoluteURL + '?t=' + Date.now();
+					removeBtn.classList.remove('hidden');
+				} else { showAlert(res.message, 'fail'); }
+			});
 	});
+	removeBtn.addEventListener('click', function () {
+		var data = new FormData();
+		data.append('tokenCSRF', csrf);
+		data.append('username', username);
+		fetch(adminRoot + 'ajax/profile-picture-remove', { method: 'POST', body: data, credentials: 'same-origin' })
+			.then(function (r) { return r.json(); })
+			.then(function (res) {
+				if (res.status === 0) {
+					preview.src = defaultPic;
+					input.value = '';
+					removeBtn.classList.add('hidden');
+				} else { showAlert(res.message, 'fail'); }
+			});
+	});
+})();
 </script>

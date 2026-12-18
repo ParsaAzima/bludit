@@ -1,64 +1,34 @@
-<?php
+<?php defined('BLUDIT') or die('Bludit CMS.');
 
-echo Bootstrap::pageTitle(array('title'=>$L->g('Version'), 'icon'=>'info-circle'));
-
-echo '
-<div class="table-card mt-3">
-<table class="table">
-	<tbody>
-';
-
-echo '<tr>';
-echo '<td class="row-muted w-25">'.$L->g('Edition').'</td>';
-if (defined('BLUDIT_PRO')) {
-	echo '<td>PRO - '.$L->g('Thanks for supporting Bludit').' <span class="fa fa-heart" style="color: #ffc107"></span></td>';
-} elseif (defined('BLUDIT_PRO_LICENSE_INVALID')) {
-	echo '<td>Standard - '.sprintf($L->g('The Bludit PRO license is not valid for this version'), Sanitize::html(BLUDIT_PRO_LICENSE_INVALID), Sanitize::html(BLUDIT_VERSION)).'</td>';
-} else {
-	echo '<td>Standard - <a target="_blank" href="https://pro.bludit.com">'.$L->g('Upgrade to Bludit PRO').'</a></td>';
-}
-echo '</tr>';
-
-echo '<tr>';
-echo '<td class="row-muted">'.$L->g('Version').'</td>';
-echo '<td>'.BLUDIT_VERSION.'</td>';
-echo '</tr>';
-
-echo '<tr>';
-echo '<td class="row-muted">'.$L->g('Codename').'</td>';
-echo '<td>'.BLUDIT_CODENAME.'</td>';
-echo '</tr>';
-
-echo '<tr>';
-echo '<td class="row-muted">'.$L->g('Build number').'</td>';
-echo '<td>'.BLUDIT_BUILD.'</td>';
-echo '</tr>';
-
-echo '<tr>';
-echo '<td class="row-muted">'.$L->g('Disk usage').'</td>';
-echo '<td>'.Filesystem::bytesToHumanFileSize(Filesystem::getSize(PATH_ROOT)).'</td>';
-echo '</tr>';
-
-echo '<tr>';
-echo '<td><a href="'.HTML_PATH_ADMIN_ROOT.'developers'.'">'.$L->g('Developers').'</a></td>';
-echo '<td></td>';
-echo '</tr>';
-
-echo '
-	</tbody>
-</table>
+echo ui_page_header($L->g('Version'), '', ui_btn($L->g('Developers'), array('href' => HTML_PATH_ADMIN_ROOT . 'developers', 'icon' => 'gears', 'variant' => 'outline', 'size' => 'sm')));
+$rows = array(
+	$L->g('Edition') => defined('BLUDIT_PRO') ? 'PRO - ' . $L->g('Thanks for supporting Bludit') : (defined('BLUDIT_PRO_LICENSE_INVALID') ? 'Standard - ' . sprintf($L->g('The Bludit PRO license is not valid for this version'), Sanitize::html(BLUDIT_PRO_LICENSE_INVALID), Sanitize::html(BLUDIT_VERSION)) : 'Standard - ' . $L->g('Upgrade to Bludit PRO')),
+	$L->g('Version') => BLUDIT_VERSION,
+	$L->g('Codename') => BLUDIT_CODENAME,
+	$L->g('Build number') => BLUDIT_BUILD,
+	$L->g('Disk usage') => Filesystem::bytesToHumanFileSize(Filesystem::getSize(PATH_ROOT))
+);
+?>
+<div class="ui-card max-w-2xl overflow-hidden">
+	<?php foreach ($rows as $label => $value): ?>
+	<div class="flex items-center justify-between gap-4 border-b px-5 py-3 text-sm last:border-b-0">
+		<span class="text-muted-foreground"><?php echo ui_e($label) ?></span>
+		<span class="text-end font-medium"><?php echo $value ?></span>
+	</div>
+	<?php endforeach; ?>
 </div>
-';
 
-// Updates of Bludit, only for administrators
-// The version plugin is the only thing that reaches out to bludit.com, disabling
-// it keeps the site from making that connection at all
-if ($login->role() === 'admin') {
-	echo Bootstrap::formTitle(array('title' => $L->g('Updates')));
-
-	if (pluginActivated('pluginVersion')) {
-		echo getPlugin('pluginVersion')->renderUpdates();
-	} else {
-		echo '<p>' . sprintf($L->g('Enable the %s plugin to check for updates of Bludit'), $L->g('Version')) . ' <a href="' . HTML_PATH_ADMIN_ROOT . 'plugins' . '">' . $L->g('Plugins') . '</a></p>';
-	}
-}
+<?php if ($login->role() === 'admin'): ?>
+<div class="mt-8 max-w-2xl">
+	<h2 class="mb-3 text-base font-semibold"><?php $L->p('Updates') ?></h2>
+	<div class="ui-card p-6 text-sm">
+		<?php
+		if (pluginActivated('pluginVersion')) {
+			echo getPlugin('pluginVersion')->renderUpdates();
+		} else {
+			echo '<p>' . sprintf($L->g('Enable the %s plugin to check for updates of Bludit'), $L->g('Version')) . ' <a class="font-medium text-primary hover:underline" href="' . HTML_PATH_ADMIN_ROOT . 'plugins">' . $L->g('Plugins') . '</a></p>';
+		}
+		?>
+	</div>
+</div>
+<?php endif; ?>

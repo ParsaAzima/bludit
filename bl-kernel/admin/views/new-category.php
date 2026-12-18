@@ -1,42 +1,25 @@
-<?php defined('BLUDIT') or die('Bludit CMS.'); ?>
+<?php defined('BLUDIT') or die('Bludit CMS.');
 
-<?php echo Bootstrap::formOpen(array('id'=>'jsform', 'class'=>'tab-content')); ?>
-
-<div class="form-header">
-	<div class="form-header-actions">
-		<button type="submit" class="btn btn-primary btn-sm" name="save"><?php $L->p('Save') ?></button>
-		<a class="btn btn-secondary btn-sm" href="<?php echo HTML_PATH_ADMIN_ROOT.'categories' ?>" role="button"><?php $L->p('Cancel') ?></a>
-	</div>
-	<?php echo Bootstrap::pageTitle(array('title'=>$L->g('New category'), 'icon'=>'tags')); ?>
-</div>
-
-<div class="form-card">
-
-<?php
-	echo Bootstrap::formInputHidden(array(
-		'name'=>'tokenCSRF',
-		'value'=>$security->getTokenCSRF()
-	));
-
-	echo Bootstrap::formInputText(array(
-		'name'=>'name',
-		'label'=>$L->g('Name'),
-		'value'=>isset($_POST['category'])?$_POST['category']:'',
-		'class'=>'',
-		'placeholder'=>'',
-		'tip'=>''
-	));
-
-	echo Bootstrap::formTextarea(array(
-		'name'=>'description',
-		'label'=>$L->g('Description'),
-		'value'=>isset($_POST['description'])?$_POST['description']:'',
-		'class'=>'',
-		'placeholder'=>'',
-		'tip'=>'',
-		'rows'=>3
-	));
+echo ui_page_header($L->g('New category'));
 ?>
-
-</div>
-<?php echo Bootstrap::formClose(); ?>
+<form method="post" class="ui-card max-w-2xl p-6">
+	<input type="hidden" name="tokenCSRF" value="<?php echo ui_e($security->getTokenCSRF()) ?>">
+	<?php
+	echo ui_input(array(
+		'name' => 'name',
+		'label' => $L->g('Name'),
+		'value' => isset($_POST['name']) ? $_POST['name'] : (isset($_POST['category']) ? $_POST['category'] : ''),
+		'required' => true
+	));
+	echo ui_textarea(array(
+		'name' => 'description',
+		'label' => $L->g('Description'),
+		'value' => isset($_POST['description']) ? $_POST['description'] : '',
+		'rows' => 3
+	));
+	?>
+	<div class="flex flex-wrap items-center gap-2">
+		<?php echo ui_btn($L->g('Save'), array('name' => 'save', 'icon' => 'check')) ?>
+		<?php echo ui_btn($L->g('Cancel'), array('href' => HTML_PATH_ADMIN_ROOT . 'categories', 'variant' => 'outline')) ?>
+	</div>
+</form>

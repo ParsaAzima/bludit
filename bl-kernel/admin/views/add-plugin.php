@@ -1,154 +1,69 @@
 <?php defined('BLUDIT') or die('Bludit CMS.');
 
-echo Bootstrap::pageTitle(array('title' => $L->g('Add a plugin'), 'icon' => 'puzzle-piece'));
+echo ui_page_header($L->g('Add a plugin'), '', ui_btn($L->g('Plugins'), array('href' => HTML_PATH_ADMIN_ROOT . 'plugins', 'icon' => 'arrow-left', 'variant' => 'outline', 'size' => 'sm')));
 
-echo Bootstrap::link(array(
-	'title' => $L->g('Plugins'),
-	'href' => HTML_PATH_ADMIN_ROOT . 'plugins',
-	'icon' => 'arrow-left'
-));
-
-// The plugins are installed inside bl-plugins, without write permissions
-// nothing can be installed, tell the user before he tries
 if (!PluginInstaller::writable()) {
-	echo Bootstrap::alert(array(
-		'class' => 'alert-danger mt-3',
-		'text' => '<b>' . $L->g('The directory bl-plugins is not writable') . '</b><br>' . $L->g('Change the permissions of the directory to install plugins from the admin panel')
-	));
+	echo ui_alert('<strong>' . $L->g('The directory bl-plugins is not writable') . '</strong><br>' . $L->g('Change the permissions of the directory to install plugins from the admin panel'), 'danger');
 }
-
-// ============================================================================
-// Upload a plugin
-// ============================================================================
-
-echo Bootstrap::formTitle(array('title' => $L->g('Upload a plugin')));
-
-echo '<p class="text-muted">' . $L->g('Select the zip file of the plugin, the plugin is verified before being installed') . '</p>';
-
-echo Bootstrap::formOpen(array('method' => 'post', 'enctype' => 'multipart/form-data', 'class' => 'form-card mb-5'));
-echo Bootstrap::formInputHidden(array('name' => 'tokenCSRF', 'value' => $security->getTokenCSRF()));
-echo Bootstrap::formInputHidden(array('name' => 'action', 'value' => 'upload'));
-echo Bootstrap::formInputFile(array('name' => 'pluginZip', 'label' => $L->g('Zip file')));
-echo '<button type="submit" class="btn btn-primary mt-3">' . $L->g('Install') . '</button>';
-echo Bootstrap::formClose();
-
-// ============================================================================
-// Plugins directory
-// ============================================================================
-
-echo Bootstrap::formTitle(array('title' => $L->g('Plugins directory')));
-
-// Without sodium or openssl the index can't be verified, nothing to retry
-if (!Signature::available()) {
-	echo Bootstrap::alert(array(
-		'class' => 'alert-warning',
-		'text' => $L->g('Install the PHP extension sodium or openssl to install plugins from the plugins directory')
-	));
-	return;
-}
-
-// The directory is not available, the user is still able to upload a zip file
-if ($pluginsDirectory === false) {
-	echo Bootstrap::alert(array(
-		'class' => 'alert-warning',
-		'text' => $L->g('The plugins directory is not available, check the connection of your server to the internet')
-	));
-
-	echo Bootstrap::formOpen(array('method' => 'post'));
-	echo Bootstrap::formInputHidden(array('name' => 'tokenCSRF', 'value' => $security->getTokenCSRF()));
-	echo Bootstrap::formInputHidden(array('name' => 'action', 'value' => 'refresh'));
-	echo '<button type="submit" class="btn btn-secondary">' . $L->g('Try again') . '</button>';
-	echo Bootstrap::formClose();
-
-	return;
-}
-
-if (empty($pluginsDirectory)) {
-	echo Bootstrap::alert(array(
-		'class' => 'alert-secondary',
-		'text' => $L->g('There are no plugins available for this version of Bludit')
-	));
-	return;
-}
-
 ?>
+<h2 class="mb-1 text-base font-semibold"><?php $L->p('Upload a plugin') ?></h2>
+<p class="mb-3 text-sm text-muted-foreground"><?php $L->g('Select the zip file of the plugin, the plugin is verified before being installed') ?></p>
+<form method="post" enctype="multipart/form-data" class="ui-card max-w-2xl space-y-4 p-6">
+	<input type="hidden" name="tokenCSRF" value="<?php echo ui_e($security->getTokenCSRF()) ?>">
+	<input type="hidden" name="action" value="upload">
+	<div class="grid gap-2">
+		<label class="ui-label" for="jspluginZip"><?php $L->g('Zip file') ?></label>
+		<input type="file" id="jspluginZip" name="pluginZip" accept=".zip" class="ui-input py-1.5 file:me-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-xs file:font-medium" required>
+	</div>
+	<div><?php echo ui_btn($L->g('Install'), array('icon' => 'download')) ?></div>
+</form>
 
-<label class="list-search mb-3">
-	<span class="fa fa-search"></span>
-	<input type="text" dir="auto" id="search" placeholder="<?php $L->p('Search plugins') ?>" autocomplete="off">
-</label>
-<script>
-	$(document).ready(function() {
-		$("#search").on("keyup", function() {
-			var textToSearch = $(this).val().toLowerCase();
-			$(".searchItem").each(function() {
-				var item = $(this);
-				item.hide();
-				item.find(".searchText").each(function() {
-					var element = $(this).text().toLowerCase();
-					if (element.indexOf(textToSearch) != -1) {
-						item.show();
-					}
-				});
-			});
-		});
-	});
-</script>
-
+<h2 class="mb-3 mt-8 text-base font-semibold"><?php $L->p('Plugins directory') ?></h2>
 <?php
-
-echo '
-<div class="table-card">
-<table class="table">
-	<tbody>
-';
-
-foreach ($pluginsDirectory as $pluginId => $plugin) {
-	$installed = PluginInstaller::exists($pluginId);
-
-	echo '<tr id="' . $pluginId . '" class="searchItem">';
-
-	echo '<td class="align-middle w-25">
-		<div class="searchText row-title">' . Sanitize::html($plugin['name']) . '</div>
-		<div class="row-links">';
-
-	if ($installed) {
-		echo '<span class="text-muted">' . $L->g('Installed') . '</span>';
-	} else {
-		// Plain form, the helpers Bootstrap::formOpen/formClose are not used here
-		// because they add an id to every field and a script on every form
-		echo '<form method="post" class="d-inline">';
-		echo '<input type="hidden" name="tokenCSRF" value="' . $security->getTokenCSRF() . '">';
-		echo '<input type="hidden" name="action" value="install">';
-		echo '<input type="hidden" name="pluginId" value="' . $pluginId . '">';
-		echo '<button type="submit" class="btn btn-link p-0 border-0 align-baseline">' . $L->g('Install') . '</button>';
-		echo '</form>';
-	}
-
-	echo '</div>';
-	echo '</td>';
-
-	echo '<td class="searchText align-middle d-none d-sm-table-cell row-text">';
-	echo Sanitize::html(PluginsDirectory::description($plugin));
-	echo '</td>';
-
-	echo '<td class="text-center align-middle d-none d-lg-table-cell">';
-	echo '<span class="row-muted">' . Sanitize::html($plugin['version']) . '</span>';
-	echo '</td>';
-
-	echo '<td class="text-center align-middle d-none d-lg-table-cell">';
-	if (!empty($plugin['website'])) {
-		echo '<a class="row-muted" target="_blank" rel="noopener noreferrer" href="' . Sanitize::html($plugin['website']) . '">' . Sanitize::html($plugin['author']) . '</a>';
-	} else {
-		echo Sanitize::html($plugin['author']);
-	}
-	echo '</td>';
-
-	echo '</tr>';
+if (!Signature::available()) {
+	echo ui_alert($L->g('Install the PHP extension sodium or openssl to install plugins from the plugins directory'), 'warning');
+	return;
 }
-
-echo '
-	</tbody>
-</table>
+if ($pluginsDirectory === false) {
+	echo ui_alert($L->g('The plugins directory is not available, check the connection of your server to the internet'), 'warning');
+	echo '<form method="post" class="mt-3"><input type="hidden" name="tokenCSRF" value="' . ui_e($security->getTokenCSRF()) . '"><input type="hidden" name="action" value="refresh">' . ui_btn($L->g('Try again'), array('variant' => 'outline')) . '</form>';
+	return;
+}
+if (empty($pluginsDirectory)) {
+	echo ui_alert($L->g('There are no plugins available for this version of Bludit'), 'info');
+	return;
+}
+?>
+<div class="mb-4 max-w-sm" data-filter-group>
+	<div class="relative">
+		<span class="fa fa-search pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"></span>
+		<input type="search" data-filter-input class="ui-input ps-8" placeholder="<?php $L->p('Search plugins') ?>">
+	</div>
 </div>
-';
+<div class="ui-card overflow-hidden">
+	<div class="divide-y">
+		<?php foreach ($pluginsDirectory as $pluginId => $plugin): $installed = PluginInstaller::exists($pluginId); ?>
+		<div class="flex flex-wrap items-start gap-3 px-5 py-4" id="<?php echo ui_e($pluginId) ?>" data-filter-item>
+			<div class="min-w-0 flex-1">
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="font-medium"><?php echo Sanitize::html($plugin['name']) ?></span>
+					<?php if ($installed): ?><?php echo ui_badge($L->g('Installed'), 'muted') ?><?php endif; ?>
+				</div>
+				<p class="mt-1 text-sm text-muted-foreground"><?php echo Sanitize::html(PluginsDirectory::description($plugin)) ?></p>
+				<?php if (!$installed): ?>
+				<form method="post" class="mt-2 inline">
+					<input type="hidden" name="tokenCSRF" value="<?php echo ui_e($security->getTokenCSRF()) ?>">
+					<input type="hidden" name="action" value="install">
+					<input type="hidden" name="pluginId" value="<?php echo ui_e($pluginId) ?>">
+					<button type="submit" class="text-xs font-medium text-primary hover:underline"><?php $L->g('Install') ?></button>
+				</form>
+				<?php endif; ?>
+			</div>
+			<div class="text-end text-xs text-muted-foreground">
+				<p><?php echo Sanitize::html($plugin['version']) ?></p>
+				<?php if (!empty($plugin['website'])): ?><a class="hover:text-foreground" target="_blank" rel="noopener noreferrer" href="<?php echo Sanitize::html($plugin['website']) ?>"><?php echo Sanitize::html($plugin['author']) ?></a><?php else: ?><?php echo Sanitize::html($plugin['author']) ?><?php endif; ?>
+			</div>
+		</div>
+		<?php endforeach; ?>
+	</div>
+</div>

@@ -450,7 +450,7 @@ function install($adminPassword, $timezone)
 		'locale' => $L->locale(),
 		'timezone' => $timezone,
 		'theme' => 'flavor',
-		'adminTheme' => 'booty',
+		'adminTheme' => 'shadcn',
 		'adminColorMode' => 'system',
 		'homepage' => '',
 		'pageNotFound' => '',

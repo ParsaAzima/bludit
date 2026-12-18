@@ -1,0 +1,237 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './theme.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@source "../../../views";
+@source "../*.php";
+@source "../html";
+
+@theme inline {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  html {
+    @apply overflow-x-hidden;
+  }
+  body {
+    @apply min-h-svh w-full bg-background text-foreground antialiased;
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  a {
+    @apply text-inherit no-underline;
+  }
+}
+
+/* ---------- shadcn-style helpers used by the PHP views ---------- */
+.ui-input {
+  @apply flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30;
+}
+textarea.ui-input {
+  @apply h-auto min-h-20 py-2;
+}
+select.ui-input {
+  @apply cursor-pointer appearance-none bg-[length:16px] bg-[right_0.5rem_center] bg-no-repeat pr-8;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.ui-label {
+  @apply flex items-center gap-2 text-sm leading-none font-medium select-none;
+}
+.ui-btn {
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 shrink-0;
+}
+.ui-btn svg {
+  @apply size-4 shrink-0;
+}
+.ui-btn-primary {
+  @apply bg-primary text-primary-foreground shadow-xs hover:bg-primary/90;
+}
+.ui-btn-secondary {
+  @apply bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80;
+}
+.ui-btn-outline {
+  @apply border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50;
+}
+.ui-btn-ghost {
+  @apply hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50;
+}
+.ui-btn-destructive {
+  @apply bg-destructive text-white shadow-xs hover:bg-destructive/90;
+}
+.ui-card {
+  @apply flex flex-col rounded-xl border bg-card text-card-foreground shadow-sm;
+}
+.ui-badge {
+  @apply inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+}
+.ui-modal {
+  @apply fixed inset-0 z-50 hidden items-center justify-center p-4;
+}
+.ui-modal.open {
+  @apply flex;
+}
+.ui-modal-backdrop {
+  @apply absolute inset-0 bg-black/50 backdrop-blur-[2px];
+}
+.ui-modal-panel {
+  @apply relative z-10 w-full max-w-lg rounded-xl border bg-background p-6 shadow-lg;
+}
+
+/* Dropdown menu toggled with JS */
+.ui-menu {
+  @apply invisible absolute z-40 min-w-44 rounded-md border bg-popover p-1 text-popover-foreground opacity-0 shadow-md transition-all;
+}
+.ui-menu.open {
+  @apply visible opacity-100;
+}
+
+/* Simple tabs */
+.ui-tab-panel {
+  @apply hidden;
+}
+.ui-tab-panel.active {
+  @apply block;
+}
+.ui-tab-trigger.active {
+  @apply bg-background text-foreground shadow-sm dark:bg-input/30;
+}
+
+/* Compatibility for old plugin admin forms (Bootstrap-like markup) */
+.btn {
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all h-9 px-4 py-2 bg-primary text-primary-foreground shadow-xs hover:bg-primary/90;
+}
+.btn-sm {
+  @apply h-8 px-3 text-xs;
+}
+.btn-lg {
+  @apply h-10 px-6;
+}
+.btn-primary {
+  @apply bg-primary text-primary-foreground hover:bg-primary/90;
+}
+.btn-secondary,
+.btn-light,
+.btn-default {
+  @apply bg-secondary text-secondary-foreground hover:bg-secondary/80;
+}
+.btn-danger {
+  @apply bg-destructive text-white hover:bg-destructive/90;
+}
+.btn-warning {
+  @apply bg-amber-500 text-white hover:bg-amber-500/90;
+}
+.btn-outline-danger {
+  @apply border border-destructive bg-transparent text-destructive hover:bg-destructive/10;
+}
+.btn-outline-primary {
+  @apply border border-input bg-transparent hover:bg-accent;
+}
+.btn-link {
+  @apply h-auto px-0 py-0 bg-transparent text-primary underline-offset-4 shadow-none hover:underline;
+}
+.form-control,
+.form-select {
+  @apply flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:bg-input/30;
+}
+textarea.form-control {
+  @apply h-auto py-2;
+}
+.form-label,
+.form-check-label {
+  @apply text-sm font-medium;
+}
+.form-text {
+  @apply mt-1 block text-xs text-muted-foreground;
+}
+.form-control::placeholder {
+  @apply text-muted-foreground;
+}
+.form-check {
+  @apply flex items-center gap-2;
+}
+.form-check-input {
+  @apply size-4 rounded border-input accent-primary;
+}
+.alert {
+  @apply relative w-full rounded-lg border px-4 py-3 text-sm;
+}
+.alert-warning {
+  @apply border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300;
+}
+.alert-danger {
+  @apply border-destructive/40 bg-destructive/10 text-destructive dark:text-red-300;
+}
+.alert-success {
+  @apply border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300;
+}
+.alert-primary,
+.alert-secondary,
+.alert-info {
+  @apply border-border bg-muted text-muted-foreground;
+}
+.table {
+  @apply w-full caption-bottom text-sm;
+}
+.table th {
+  @apply h-10 px-3 text-start align-middle text-xs font-medium text-muted-foreground;
+}
+.table td {
+  @apply px-3 py-2.5 align-middle border-t;
+}
+.row {
+  @apply flex flex-wrap -mx-2;
+}
+.list-group {
+  @apply flex flex-col;
+}
+.list-group-item {
+  @apply border-b px-3 py-2 last:border-b-0;
+}
+.modal-footer {
+  @apply flex justify-end gap-2 pt-4;
+}
+.modal-body {
+  @apply space-y-2;
+}
+h1, h2, h3, h4, h5, h6 {
+  @apply font-semibold tracking-tight;
+}
+
+/* Sidebar transitions */
+.sidebar-shell {
+  @apply fixed inset-y-0 start-0 z-40 flex w-64 -translate-x-full flex-col border-e bg-sidebar text-sidebar-foreground transition-transform duration-200 lg:translate-x-0;
+}
+[dir='rtl'] .sidebar-shell {
+  @apply translate-x-full lg:translate-x-0;
+}
+.sidebar-shell.open {
+  @apply translate-x-0;
+}
+.sidebar-overlay {
+  @apply fixed inset-0 z-30 hidden bg-black/50 lg:hidden;
+}
+.sidebar-overlay.open {
+  @apply block;
+}
+
+/* Line Awesome sizing tweaks */
+.fa {
+  font-size: 1rem;
+  line-height: 1;
+  vertical-align: -0.05em;
+}
+
+/* Hide scrollbar utility */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

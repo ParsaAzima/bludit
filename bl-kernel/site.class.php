@@ -17,7 +17,7 @@ class Site extends dbMedoo
 		'locale' =>		'en, en_US, en_AU, en_CA, en_GB, en_IE, en_NZ',
 		'timezone' =>		'America/Argentina/Buenos_Aires',
 		'theme' =>		'flavor',
-		'adminTheme' =>		'booty',
+		'adminTheme' =>		'shadcn',
 		'adminColorMode' =>	'system', // system, light or dark
 		'loginBackground' =>	true,
 		'loginCardStyle' =>	'glass', // glass, solid or dark-glass

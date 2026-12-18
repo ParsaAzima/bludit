@@ -77,6 +77,22 @@ class RevisionHistory
 		return $rows;
 	}
 
+	// Returns the newest revisions of all pages
+	public function recent($limit = 50)
+	{
+		$rows = Database::get()->select('revisions', '*', array(
+			'ORDER' => array('created_at' => 'DESC', 'id' => 'DESC'),
+			'LIMIT' => (int) $limit
+		));
+		if (empty($rows)) {
+			return array();
+		}
+		foreach ($rows as $index => $row) {
+			$rows[$index] = $this->decode($row);
+		}
+		return $rows;
+	}
+
 	public function get($id)
 	{
 		$row = Database::get()->get('revisions', '*', array('id' => $id));

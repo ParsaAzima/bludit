@@ -1,38 +1,20 @@
 <?php
+defined('BLUDIT') or die('Bludit CMS.');
 
-echo Bootstrap::pageTitle(array('title'=>$L->g('Developers'), 'icon'=>'gears'));
+echo ui_page_header($L->g('Developers'), 'PHP ' . phpversion(), ui_btn($L->g('Version'), array('href' => HTML_PATH_ADMIN_ROOT . 'version', 'icon' => 'arrow-left', 'variant' => 'outline', 'size' => 'sm')));
 
-echo '<h2 class="mb-4 mt-4"><b>PHP version: '.phpversion().'</b></h2>';
-
-// PHP Ini
 $uploadOptions = array(
-	'upload_max_filesize'=>ini_get('upload_max_filesize'),
-	'post_max_size'=>ini_get('post_max_size'),
-	'upload_tmp_dir'=>ini_get('upload_tmp_dir')
+	'upload_max_filesize' => ini_get('upload_max_filesize'),
+	'post_max_size' => ini_get('post_max_size'),
+	'upload_tmp_dir' => ini_get('upload_tmp_dir')
 );
+echo '<div class="ui-card mb-6 p-5">';
 printTable('File Uploads', $uploadOptions);
-
-// Loaded extensions
-printTable('Server information ( $_SERVER )', $_SERVER);
-
-// PHP Ini
-printTable('PHP Configuration options ( ini_get_all() )', ini_get_all());
-
-// Loaded extensions
-printTable('Loaded extensions',get_loaded_extensions());
-
-// Locales installed
-exec('locale -a', $locales);
-printTable('Locales installed', $locales);
-
-echo '<hr>';
-echo '<h2>BLUDIT</h2>';
-echo '<hr>';
-
-// Constanst defined by Bludit
+echo '</div><div class="ui-card mb-6 p-5">';
+printTable('Loaded extensions', get_loaded_extensions());
+echo '</div><div class="ui-card mb-6 p-5">';
 $constants = get_defined_constants(true);
-printTable('Bludit Constants', $constants['user']);
-
-// Site object
-printTable('$site object database',$site->db);
-
+printTable('Bludit Constants', isset($constants['user']) ? $constants['user'] : array());
+echo '</div><div class="ui-card mb-6 p-5">';
+printTable('$site object database', $site->db);
+echo '</div>';
