@@ -79,6 +79,9 @@ mb_internal_encoding(CHARSET);
 // Set HTTP output character encoding
 mb_http_output(CHARSET);
 
+// Autoloader for the v2 core classes
+include(PATH_KERNEL . 'autoload.php');
+
 // Database layer (Medoo)
 include(PATH_KERNEL . 'vendors' . DS . 'medoo' . DS . 'Medoo.php');
 include(PATH_HELPERS . 'database.class.php');

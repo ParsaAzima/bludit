@@ -127,6 +127,7 @@ mb_http_output(CHARSET);
 define('DIR_PERMISSIONS', 0755);
 
 // --- PHP Classes ---
+include(PATH_KERNEL . 'autoload.php');
 include(PATH_KERNEL . 'vendors' . DS . 'medoo' . DS . 'Medoo.php');
 include(PATH_HELPERS . 'database.class.php');
 include(PATH_ABSTRACT . 'dbjson.class.php');
