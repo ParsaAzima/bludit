@@ -1,0 +1,243 @@
+<?php
+
+namespace Bludit\Cli;
+
+defined('BLUDIT') or die('Bludit CMS.');
+
+/*
+ * Command line application for Bludit maintenance: migrations, backups,
+ * cache, background jobs, users, RBAC and compatibility checks.
+ */
+class Application
+{
+	protected $commands = array();
+
+	public function __construct()
+	{
+		$this->registerDefaults();
+	}
+
+	protected function out($message = '')
+	{
+		echo $message . PHP_EOL;
+	}
+
+	protected function table(array $headers, array $rows)
+	{
+		$widths = array();
+		foreach ($headers as $index => $header) {
+			$widths[$index] = strlen((string) $header);
+		}
+		foreach ($rows as $row) {
+			foreach (array_values($row) as $index => $value) {
+				if (isset($widths[$index])) {
+					$widths[$index] = max($widths[$index], strlen((string) $value));
+				}
+			}
+		}
+		$line = '';
+		foreach ($headers as $index => $header) {
+			$line .= str_pad((string) $header, $widths[$index] + 2);
+		}
+		$this->out(rtrim($line));
+		foreach ($rows as $row) {
+			$line = '';
+			foreach (array_values($row) as $index => $value) {
+				if (isset($widths[$index])) {
+					$line .= str_pad((string) $value, $widths[$index] + 2);
+				}
+			}
+			$this->out(rtrim($line));
+		}
+	}
+
+	public function command($name, $description, callable $handler)
+	{
+		$this->commands[$name] = array('description' => $description, 'handler' => $handler);
+		return $this;
+	}
+
+	public function commands()
+	{
+		return $this->commands;
+	}
+
+	protected function registerDefaults()
+	{
+		$this->command('help', 'Show the available commands', function () {
+			foreach ($this->commands as $name => $command) {
+				$this->out(str_pad($name, 26) . $command['description']);
+			}
+			return 0;
+		});
+
+		$this->command('site:info', 'Show database driver, tables and version', function () {
+			$this->out('Bludit ' . (defined('BLUDIT_VERSION') ? BLUDIT_VERSION : ''));
+			$this->out('Database driver: ' . Database::driver());
+			$tables = app('backup')->tables();
+			$this->out('Tables: ' . implode(', ', $tables));
+			$this->out('Backup directory: ' . app('backup')->directory());
+			return 0;
+		});
+
+		$this->command('migrate', 'Run pending database migrations', function ($args) {
+			$migrator = app('migrator');
+			$done = $migrator->migrate(function ($message) {
+				$this->out($message);
+			});
+			$this->out(count($done) . ' migration(s) applied.');
+			return 0;
+		});
+
+		$this->command('migrate:status', 'Show migration status', function ($args) {
+			$rows = array();
+			foreach (app('migrator')->status() as $migration) {
+				$rows[] = array(
+					$migration['version'],
+					$migration['name'],
+					$migration['applied'] ? 'applied' : 'pending',
+					(string) $migration['applied_at']
+				);
+			}
+			$this->table(array('VERSION', 'NAME', 'STATUS', 'APPLIED AT'), $rows);
+			return 0;
+		});
+
+		$this->command('migrate:rollback', 'Roll back the last migration, usage: migrate:rollback [steps]', function ($args) {
+			$steps = isset($args[0]) ? (int) $args[0] : 1;
+			$done = app('migrator')->rollback($steps, function ($message) {
+				$this->out($message);
+			});
+			$this->out(count($done) . ' migration(s) rolled back.');
+			return 0;
+		});
+
+		$this->command('backup:create', 'Create a database backup, usage: backup:create [label]', function ($args) {
+			$label = isset($args[0]) ? $args[0] : 'backup';
+			$path = app('backup')->create($label);
+			$this->out('Backup created: ' . $path);
+			return 0;
+		});
+
+		$this->command('backup:list', 'List database backups', function () {
+			$rows = array();
+			foreach (app('backup')->listBackups() as $backup) {
+				$rows[] = array($backup['file'], $backup['size'], $backup['modified']);
+			}
+			$this->table(array('FILE', 'BYTES', 'MODIFIED'), $rows);
+			return 0;
+		});
+
+		$this->command('backup:restore', 'Restore a backup, usage: backup:restore <file>', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: backup:restore <file>');
+				return 1;
+			}
+			$restored = app('backup')->restore($args[0]);
+			foreach ($restored as $table => $count) {
+				$this->out($table . ': ' . $count . ' row(s)');
+			}
+			$this->out('Restore finished.');
+			return 0;
+		});
+
+		$this->command('cache:clear', 'Clear the cache', function () {
+			app('cache')->flush();
+			$this->out('Cache cleared.');
+			return 0;
+		});
+
+		$this->command('jobs:work', 'Run queued jobs, usage: jobs:work [queue] [max]', function ($args) {
+			$queue = isset($args[0]) ? $args[0] : 'default';
+			$max = isset($args[1]) ? (int) $args[1] : 0;
+			$processed = app('jobs')->work($queue, $max, function ($result) {
+				$this->out($result['job'] . ' ' . $result['id'] . ': ' . $result['status'] . ($result['error'] ? ' (' . $result['error'] . ')' : ''));
+			});
+			$this->out(count($processed) . ' job(s) processed.');
+			return 0;
+		});
+
+		$this->command('jobs:list', 'List queued jobs, usage: jobs:list [queue]', function ($args) {
+			$queue = isset($args[0]) ? $args[0] : null;
+			$rows = array();
+			foreach (app('jobs')->all($queue) as $job) {
+				$status = $job['failed_at'] ? 'failed' : ($job['reserved_at'] ? 'reserved' : 'pending');
+				$rows[] = array($job['id'], $job['queue'], $job['job'], $status, $job['attempts'] . '/' . $job['max_attempts']);
+			}
+			$this->table(array('ID', 'QUEUE', 'JOB', 'STATUS', 'ATTEMPTS'), $rows);
+			return 0;
+		});
+
+		$this->command('jobs:push', 'Queue a job, usage: jobs:push <class> [json payload] [queue]', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: jobs:push <class> [json payload] [queue]');
+				return 1;
+			}
+			$payload = array();
+			$queue = 'default';
+			if (isset($args[1]) && $args[1] !== '') {
+				$decoded = json_decode($args[1], true);
+				if (!is_array($decoded)) {
+					$this->out('Payload must be a JSON object.');
+					return 1;
+				}
+				$payload = $decoded;
+			}
+			if (isset($args[2])) {
+				$queue = $args[2];
+			}
+			$id = app('jobs')->push($args[0], $payload, $queue);
+			$this->out('Job queued: ' . $id);
+			return 0;
+		});
+
+		$this->command('users:list', 'List users', function () {
+			$rows = array();
+			foreach (app('repository.users')->all() as $username => $user) {
+				$rows[] = array($username, isset($user['role']) ? $user['role'] : '', isset($user['email']) ? $user['email'] : '');
+			}
+			$this->table(array('USERNAME', 'ROLE', 'EMAIL'), $rows);
+			return 0;
+		});
+
+		$this->command('rbac:list', 'List RBAC roles and permissions', function () {
+			$rbac = app('rbac');
+			foreach ($rbac->roles() as $role) {
+				$this->out($role . ': ' . implode(', ', $rbac->permissions($role)));
+			}
+			return 0;
+		});
+
+		$this->command('compat:check', 'Check plugin and theme API compatibility', function () {
+			$errors = \Bludit\Compat\LegacyBridge::check();
+			if (empty($errors)) {
+				$this->out('Compatibility check passed.');
+				return 0;
+			}
+			foreach ($errors as $error) {
+				$this->out('ERROR: ' . $error);
+			}
+			return 1;
+		});
+	}
+
+	public function run(array $argv)
+	{
+		$args = array_slice($argv, 1);
+		$name = empty($args) ? 'help' : array_shift($args);
+
+		if (!isset($this->commands[$name])) {
+			$this->out('Unknown command: ' . $name);
+			$this->out('Run "help" to see the available commands.');
+			return 1;
+		}
+
+		try {
+			$result = call_user_func($this->commands[$name]['handler'], $args);
+			return is_int($result) ? $result : 0;
+		} catch (Throwable $e) {
+			$this->out('Error: ' . $e->getMessage());
+			return 1;
+		}
+	}
+}

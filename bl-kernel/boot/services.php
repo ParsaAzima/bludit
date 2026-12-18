@@ -32,6 +32,12 @@ $container->singleton('rbac', function () {
 $container->singleton('Bludit\\Core\\RBAC', function () {
 	return new \Bludit\Core\RBAC();
 });
+$container->singleton('jobs', function () {
+	return new \Bludit\Core\JobQueue();
+});
+$container->singleton('Bludit\\Core\\JobQueue', function () {
+	return new \Bludit\Core\JobQueue();
+});
 
 $repositories = array(
 	'repository.pages' => 'Bludit\\Repository\\PagesRepository',

@@ -1,0 +1,20 @@
+<?php
+
+/*
+ * Bludit command line tool.
+ *
+ * Usage: php bl-cli <command> [arguments]
+ * Run "php bl-cli help" to see the available commands.
+ */
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit('This script only runs from the command line.');
+}
+
+define('BLUDIT', true);
+define('DS', DIRECTORY_SEPARATOR);
+define('PATH_ROOT', __DIR__ . DS);
+define('PATH_BOOT', PATH_ROOT . 'bl-kernel' . DS . 'boot' . DS);
+
+require(PATH_BOOT . 'cli.php');
