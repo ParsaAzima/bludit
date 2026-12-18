@@ -71,19 +71,85 @@ class Database
 		return self::$medoo;
 	}
 
-	// Inserts a row, or updates it when the primary key already exists
-	public static function upsert($table, array $row)
+	// Returns the PDO connection used by Medoo
+	public static function pdo()
+	{
+		return self::get()->pdo;
+	}
+
+	// Returns the configured database driver: sqlite, mysql, pgsql, ...
+	public static function driver()
+	{
+		$config = self::config();
+		return isset($config['type']) ? $config['type'] : 'sqlite';
+	}
+
+	// Returns the name of the primary key column of a core table
+	public static function primaryKey($table)
 	{
 		$primaryKeys = array(
 			'site' => 'name', 'security' => 'name', 'media' => 'media_key',
 			'plugins' => 'plugin', 'users' => 'username', 'pages' => 'page_key',
-			'categories' => 'category_key', 'tags' => 'tag_key', 'syslog' => 'ord'
+			'categories' => 'category_key', 'tags' => 'tag_key', 'syslog' => 'ord',
+			'jobs' => 'id', 'cache' => 'cache_key'
 		);
-		if (!isset($primaryKeys[$table]) || !isset($row[$primaryKeys[$table]])) {
+		return isset($primaryKeys[$table]) ? $primaryKeys[$table] : null;
+	}
+
+	// Runs a callback inside a transaction, rolls back on any exception
+	public static function transaction(callable $callback)
+	{
+		$pdo = self::pdo();
+		$pdo->beginTransaction();
+		try {
+			$result = $callback(self::get());
+			$pdo->commit();
+			return $result;
+		} catch (Throwable $e) {
+			if ($pdo->inTransaction()) {
+				$pdo->rollBack();
+			}
+			throw $e;
+		}
+	}
+
+	// Returns TRUE if the table exists in the current database
+	public static function tableExists($table)
+	{
+		try {
+			self::pdo()->query('SELECT 1 FROM ' . $table . ' WHERE 1=0');
+			return true;
+		} catch (Throwable $e) {
+			return false;
+		}
+	}
+
+	// Removes all rows from a core table (used by backup restore)
+	public static function clearTable($table)
+	{
+		$tables = array('site', 'security', 'media', 'plugins', 'users', 'pages', 'categories', 'tags', 'syslog', 'jobs', 'cache');
+		if (!in_array($table, $tables, true)) {
+			return false;
+		}
+		self::pdo()->exec('DELETE FROM ' . $table);
+		return true;
+	}
+
+	// Closes the connection, the next call to get() connects again
+	public static function disconnect()
+	{
+		self::$medoo = null;
+		self::$schemaReady = false;
+	}
+
+	// Inserts a row, or updates it when the primary key already exists
+	public static function upsert($table, array $row)
+	{
+		$pkColumn = self::primaryKey($table);
+		if ($pkColumn === null || !isset($row[$pkColumn])) {
 			return false;
 		}
 		$db = self::get();
-		$pkColumn = $primaryKeys[$table];
 		$where = array($pkColumn => $row[$pkColumn]);
 		if ($db->has($table, $where)) {
 			$db->update($table, $row, $where);
