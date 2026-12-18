@@ -1431,11 +1431,24 @@ function mediaManagerMetadataKey($uuid, $filename)
   return ($restricted && !empty($uuid) ? $uuid . '/' : '') . basename($filename);
 }
 
+class MediaMetadataDatabase extends dbMedoo
+{
+  protected $mode = 'kv';
+  protected $primaryKey = 'media_key';
+  protected $valueColumn = 'data';
+
+  function __construct()
+  {
+    $this->legacyFile = PATH_DATABASES . 'media.php';
+    parent::__construct('media');
+  }
+}
+
 function mediaManagerMetadata()
 {
   static $db = null;
   if ($db === null) {
-    $db = new dbJSON(PATH_DATABASES . 'media.php');
+    $db = new MediaMetadataDatabase();
   }
   return $db;
 }
