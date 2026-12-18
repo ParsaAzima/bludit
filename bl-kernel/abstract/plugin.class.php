@@ -1,5 +1,19 @@
 <?php defined('BLUDIT') or die('Bludit CMS.');
 
+// Database of a plugin, one row in the plugins table for each installed plugin
+class PluginDatabase extends dbMedoo
+{
+	protected $mode = 'kv';
+	protected $primaryKey = 'plugin';
+	protected $valueColumn = 'data';
+
+	function __construct($plugin)
+	{
+		$this->legacyFile = PATH_PLUGINS_DATABASES . $plugin . DS . 'db.php';
+		parent::__construct('plugins', $plugin);
+	}
+}
+
 class Plugin
 {
 
@@ -78,7 +92,7 @@ class Plugin
 
 		// If the plugin is installed then get the database
 		if ($this->installed()) {
-			$Tmp = new dbJSON($this->filenameDb);
+			$Tmp = new PluginDatabase($this->directoryName);
 			$this->db = $Tmp->db;
 			$this->prepare();
 		}
@@ -86,7 +100,7 @@ class Plugin
 
 	public function save()
 	{
-		$tmp = new dbJSON($this->filenameDb);
+		$tmp = new PluginDatabase($this->directoryName);
 		$tmp->db = $this->db;
 		return $tmp->save();
 	}
@@ -267,9 +281,6 @@ class Plugin
 		$workspace = $this->workspace();
 		mkdir($workspace, DIR_PERMISSIONS, true);
 
-		// Create plugin directory for the database
-		mkdir(PATH_PLUGINS_DATABASES . $this->directoryName, DIR_PERMISSIONS, true);
-
 		$this->dbFields['position'] = $position;
 		// Sanitize default values to store in the file
 		foreach ($this->dbFields as $key => $value) {
@@ -284,9 +295,15 @@ class Plugin
 
 	public function uninstall()
 	{
-		// Delete database
+		// Delete database row
+		$tmp = new PluginDatabase($this->directoryName);
+		$tmp->deleteRecord();
+
+		// Delete legacy database directory if it exists
 		$path = PATH_PLUGINS_DATABASES . $this->directoryName;
-		Filesystem::deleteRecursive($path);
+		if (is_dir($path)) {
+			Filesystem::deleteRecursive($path);
+		}
 
 		// Delete workspace
 		$workspace = $this->workspace();
@@ -296,10 +313,14 @@ class Plugin
 	}
 
 	// Returns TRUE if the plugin is installed
-	// This function just check if the database of the plugin is created
+	// This function checks if the database row of the plugin exists
 	public function installed()
 	{
-		return file_exists($this->filenameDb);
+		try {
+			return Database::get()->has('plugins', array('plugin' => $this->directoryName));
+		} catch (Exception $e) {
+			return false;
+		}
 	}
 
 	public function workspace()

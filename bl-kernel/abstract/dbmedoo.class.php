@@ -18,6 +18,7 @@ class dbMedoo
 	public $dbFields = array();
 
 	protected $table = '';
+	protected $singleKey = null;
 	protected $primaryKey = 'key';
 	protected $valueColumn = 'value';
 	protected $ordColumn = 'ord';
@@ -27,9 +28,10 @@ class dbMedoo
 	protected $legacyFile = null;
 	protected $legacyContentPaths = false;
 
-	function __construct($table)
+	function __construct($table, $singleKey = null)
 	{
 		$this->table = $table;
+		$this->singleKey = $singleKey;
 		$this->db = array();
 		$this->dbBackup = array();
 		$this->load();
@@ -122,10 +124,18 @@ class dbMedoo
 
 		try {
 			if ($this->mode === 'kv') {
-				$rows = $db->select($this->table, array($this->primaryKey, $this->valueColumn));
-				if (!empty($rows)) {
-					foreach ($rows as $row) {
-						$this->db[$row[$this->primaryKey]] = $this->decodeValue($row[$this->valueColumn]);
+				if ($this->singleKey !== null) {
+					$row = $db->select($this->table, array($this->valueColumn), array($this->primaryKey => $this->singleKey));
+					if (!empty($row)) {
+						$value = $this->decodeValue($row[0][$this->valueColumn]);
+						$this->db = is_array($value) ? $value : array();
+					}
+				} else {
+					$rows = $db->select($this->table, array($this->primaryKey, $this->valueColumn));
+					if (!empty($rows)) {
+						foreach ($rows as $row) {
+							$this->db[$row[$this->primaryKey]] = $this->decodeValue($row[$this->valueColumn]);
+						}
 					}
 				}
 			} elseif ($this->mode === 'list') {
@@ -183,8 +193,12 @@ class dbMedoo
 		}
 
 		if ($this->mode === 'kv') {
-			foreach ($array as $key => $value) {
-				$this->db[$key] = $value;
+			if ($this->singleKey !== null) {
+				$this->db = $array;
+			} else {
+				foreach ($array as $key => $value) {
+					$this->db[$key] = $value;
+				}
 			}
 		} elseif ($this->mode === 'list') {
 			$this->db = array_values($array);
@@ -213,14 +227,21 @@ class dbMedoo
 			$keys = array();
 
 			if ($this->mode === 'kv') {
-				foreach ($this->db as $key => $value) {
+				if ($this->singleKey !== null) {
 					$db->replace($this->table, array(
-						$this->primaryKey => (string) $key,
-						$this->valueColumn => json_encode($value)
+						$this->primaryKey => (string) $this->singleKey,
+						$this->valueColumn => json_encode($this->db)
 					));
-					$keys[] = (string) $key;
+				} else {
+					foreach ($this->db as $key => $value) {
+						$db->replace($this->table, array(
+							$this->primaryKey => (string) $key,
+							$this->valueColumn => json_encode($value)
+						));
+						$keys[] = (string) $key;
+					}
+					$this->deleteMissingRows($db, $keys);
 				}
-				$this->deleteMissingRows($db, $keys);
 			} elseif ($this->mode === 'list') {
 				$db->delete($this->table, array($this->ordColumn . '[>=]' => 0));
 				$ord = 0;
@@ -259,6 +280,21 @@ class dbMedoo
 				$pdo->rollBack();
 			}
 			Log::set(__METHOD__ . LOG_SEP . 'Error occurred when trying to save the database table ' . $this->table . ': ' . $e->getMessage(), LOG_TYPE_ERROR);
+			return false;
+		}
+	}
+
+	// Delete the single row of a singleKey database (used when a plugin is uninstalled)
+	public function deleteRecord()
+	{
+		if ($this->singleKey === null) {
+			return false;
+		}
+		try {
+			Database::get()->delete($this->table, array($this->primaryKey => $this->singleKey));
+			return true;
+		} catch (Exception $e) {
+			Log::set(__METHOD__ . LOG_SEP . 'Error deleting row from ' . $this->table . ': ' . $e->getMessage(), LOG_TYPE_ERROR);
 			return false;
 		}
 	}
