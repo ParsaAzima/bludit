@@ -1,6 +1,10 @@
 <?php defined('BLUDIT') or die('Bludit CMS.');
 
-class Syslog extends dbJSON {
+class Syslog extends dbMedoo {
+
+	protected $mode = 'list';
+	protected $primaryKey = 'ord';
+	protected $legacyFile = DB_SYSLOG;
 
 	protected $dbFields = array(
 		'date'=>		array('inFile'=>false, 'value'=>''),
@@ -13,7 +17,7 @@ class Syslog extends dbJSON {
 
 	function __construct()
 	{
-		parent::__construct(DB_SYSLOG);
+		parent::__construct('syslog');
 	}
 
 	// Returns TRUE if the ID of execution exists, FALSE otherwise
