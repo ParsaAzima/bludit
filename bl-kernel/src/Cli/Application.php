@@ -4,6 +4,8 @@ namespace Bludit\Cli;
 
 defined('BLUDIT') or die('Bludit CMS.');
 
+use Throwable;
+
 /*
  * Command line application for Bludit maintenance: migrations, backups,
  * cache, background jobs, users, RBAC and compatibility checks.

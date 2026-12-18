@@ -6,6 +6,7 @@ defined('BLUDIT') or die('Bludit CMS.');
 
 use Database;
 use Exception;
+use Throwable;
 
 /*
  * Multi-language manager: language registry, string translations imported

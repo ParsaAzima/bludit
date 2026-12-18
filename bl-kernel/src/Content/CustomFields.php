@@ -100,7 +100,7 @@ class CustomFields
 			return $value;
 		}
 		if (class_exists('Sanitize')) {
-			return Sanitize::html($value);
+			return \Sanitize::html($value);
 		}
 		return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 	}
