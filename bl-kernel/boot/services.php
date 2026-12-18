@@ -62,6 +62,12 @@ $container->singleton('media', function () {
 $container->singleton('Bludit\\Media\\MediaLibrary', function () {
 	return new \Bludit\Media\MediaLibrary();
 });
+$container->singleton('seo', function () {
+	return new \Bludit\Seo\SeoEngine();
+});
+$container->singleton('Bludit\\Seo\\SeoEngine', function () {
+	return new \Bludit\Seo\SeoEngine();
+});
 
 $repositories = array(
 	'repository.pages' => 'Bludit\\Repository\\PagesRepository',

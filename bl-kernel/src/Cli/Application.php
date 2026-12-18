@@ -369,6 +369,48 @@ class Application
 			return $ok ? 0 : 1;
 		});
 
+		$this->command('seo:analyze', 'Analyze a page for SEO, usage: seo:analyze <pageKey>', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: seo:analyze <pageKey>');
+				return 1;
+			}
+			$report = app('seo')->analyzePage($args[0]);
+			if ($report === null) {
+				$this->out('Page not found.');
+				return 1;
+			}
+			$this->out('Score: ' . $report['score'] . '/100');
+			foreach ($report['checks'] as $check) {
+				$this->out(($check['passed'] ? '[OK] ' : '[!!] ') . $check['name'] . ': ' . $check['message']);
+			}
+			return 0;
+		});
+
+		$this->command('seo:meta', 'Show SEO tags of a page, usage: seo:meta <pageKey> [baseUrl]', function ($args) {
+			if (empty($args[0])) {
+				$this->out('Usage: seo:meta <pageKey> [baseUrl]');
+				return 1;
+			}
+			$data = app('seo')->buildForPage($args[0], isset($args[1]) ? $args[1] : '');
+			if ($data === null) {
+				$this->out('Page not found.');
+				return 1;
+			}
+			$this->out(app('seo')->render($data));
+			return 0;
+		});
+
+		$this->command('seo:sitemap', 'Print the sitemap XML, usage: seo:sitemap [baseUrl] [outputFile]', function ($args) {
+			$xml = app('seo')->sitemap(isset($args[0]) ? $args[0] : '');
+			if (isset($args[1])) {
+				file_put_contents($args[1], $xml);
+				$this->out('Sitemap written to ' . $args[1]);
+			} else {
+				$this->out($xml);
+			}
+			return 0;
+		});
+
 		$this->command('compat:check', 'Check plugin and theme API compatibility', function () {
 			$errors = \Bludit\Compat\LegacyBridge::check();
 			if (empty($errors)) {
